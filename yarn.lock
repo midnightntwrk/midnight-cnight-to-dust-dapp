@@ -345,7 +345,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@blaze-cardano/core@npm:0.8.0, @blaze-cardano/core@npm:^0.8.0":
+"@blaze-cardano/core@npm:^0.10.1":
+  version: 0.10.1
+  resolution: "@blaze-cardano/core@npm:0.10.1"
+  dependencies:
+    "@cardano-sdk/core": "npm:^0.47.1"
+    "@cardano-sdk/crypto": "npm:^0.4.7"
+    "@cardano-sdk/util": "npm:^0.17.2"
+    "@noble/curves": "npm:^1.8.1"
+    "@noble/ed25519": "npm:^2.2.3"
+    "@noble/hashes": "npm:^1.7.1"
+    "@scure/bip39": "npm:^1.5.4"
+    blakejs: "npm:^1.2.1"
+  checksum: 10c0/7b1585b2cee8e836c7acf8aad1add765cd46208004128e7164396b5385808fb4ed38ffaed6ab35a5bbf27c236b2a6233f3931e0ff1bacb6f4f84c470d4a2302e
+  languageName: node
+  linkType: hard
+
+"@blaze-cardano/core@npm:^0.8.0":
   version: 0.8.0
   resolution: "@blaze-cardano/core@npm:0.8.0"
   dependencies:
@@ -377,13 +393,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@blaze-cardano/data@npm:0.6.6":
-  version: 0.6.6
-  resolution: "@blaze-cardano/data@npm:0.6.6"
+"@blaze-cardano/data@npm:^0.6.11":
+  version: 0.6.11
+  resolution: "@blaze-cardano/data@npm:0.6.11"
   dependencies:
-    "@blaze-cardano/core": "npm:0.8.0"
+    "@blaze-cardano/core": "npm:^0.10.1"
     "@sinclair/typebox": "npm:^0.34.28"
-  checksum: 10c0/0d997f4c08a774a6de3c4361657e7e06465f0682e5f6d1655a80101d82477bd51301620b161674d13261e911e279c2f00df07c931724b4202598982ccb0250f8
+  checksum: 10c0/c92c781dcc14a9c8e6e100c336861c274fe39f4b607e3ae8c23d839d822d6bcdb2b09e5a9b958e8d0c94deaa298e984ea08fe517b98c25b1e4abfb04078aa777
   languageName: node
   linkType: hard
 
@@ -397,14 +413,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@blaze-cardano/uplc@npm:^0.4.3":
-  version: 0.4.3
-  resolution: "@blaze-cardano/uplc@npm:0.4.3"
+"@blaze-cardano/uplc@npm:^0.5.4":
+  version: 0.5.4
+  resolution: "@blaze-cardano/uplc@npm:0.5.4"
   dependencies:
-    "@blaze-cardano/core": "npm:0.8.0"
-    "@blaze-cardano/data": "npm:0.6.6"
+    "@blaze-cardano/core": "npm:^0.10.1"
+    "@blaze-cardano/data": "npm:^0.6.11"
     hex-encoding: "npm:^2.0.2"
-  checksum: 10c0/74b993d609173086546d08ed496a12f6999de0745c444d943345fffcfbba7e3d9cf342c8de6c0b3b10c78b8192b919a54d318a80c8dbcc8fdfb20fe35d30e53e
+  checksum: 10c0/5d5eb51a513c61ebfa27ee8a74bd4a4a23184316f4d0ee11815ba5a8b51ef974c266a6b4c44fe7f07146d7655daf1d388b9160658888f10a1d2b468893bc0c2a
   languageName: node
   linkType: hard
 
@@ -475,6 +491,25 @@ __metadata:
     ts-log: "npm:^2.2.4"
     web-encoding: "npm:^1.1.5"
   checksum: 10c0/5997fb72762dcdc80ba37ec71aa13957dcb6cbecf5b2813fe5f55eb1172d2f8f1d9df71e4057b5c37f9672caf5dc807ea382a391b34986728c88e628c6d9ff85
+  languageName: node
+  linkType: hard
+
+"@cardano-sdk/core@npm:^0.47.1":
+  version: 0.47.1
+  resolution: "@cardano-sdk/core@npm:0.47.1"
+  dependencies:
+    "@biglup/is-cid": "npm:^1.0.3"
+    "@cardano-sdk/crypto": "npm:~0.4.7"
+    "@cardano-sdk/util": "npm:~0.17.2"
+    "@foxglove/crc": "npm:^0.0.3"
+    "@scure/base": "npm:^1.1.1"
+    fraction.js: "npm:4.0.1"
+    ip-address: "npm:^10.2.0"
+    lodash: "npm:^4.17.21"
+    ts-custom-error: "npm:^3.2.0"
+    ts-log: "npm:^2.2.4"
+    web-encoding: "npm:^1.1.5"
+  checksum: 10c0/b88fb99777dda7dac5e0146a93db1c59692d65af77d544b44174817a0a69a2a3d38c498d6e39e56a61dbc376ca78a3e8d3069b873ba175ba72f2f9fe643e23dd
   languageName: node
   linkType: hard
 
@@ -9656,7 +9691,7 @@ __metadata:
   dependencies:
     "@blaze-cardano/core": "npm:^0.8.0"
     "@blaze-cardano/data": "npm:^0.6.8"
-    "@blaze-cardano/uplc": "npm:^0.4.3"
+    "@blaze-cardano/uplc": "npm:^0.5.4"
     "@eslint/eslintrc": "npm:^3"
     "@harmoniclabs/bytestring": "npm:^1.0.0"
     "@harmoniclabs/cbor": "npm:^2.0.2"
