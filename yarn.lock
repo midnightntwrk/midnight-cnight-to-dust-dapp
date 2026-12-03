@@ -361,11 +361,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@blaze-cardano/core@npm:^0.9.0":
-  version: 0.9.1
-  resolution: "@blaze-cardano/core@npm:0.9.1"
+"@blaze-cardano/core@npm:^0.10.1":
+  version: 0.10.1
+  resolution: "@blaze-cardano/core@npm:0.10.1"
   dependencies:
-    "@cardano-sdk/core": "npm:^0.46.15"
+    "@cardano-sdk/core": "npm:^0.47.1"
     "@cardano-sdk/crypto": "npm:^0.4.7"
     "@cardano-sdk/util": "npm:^0.17.2"
     "@noble/curves": "npm:^1.8.1"
@@ -373,7 +373,7 @@ __metadata:
     "@noble/hashes": "npm:^1.7.1"
     "@scure/bip39": "npm:^1.5.4"
     blakejs: "npm:^1.2.1"
-  checksum: 10c0/b07e0156c0cd615f5588138667d25c5a9c121827313972d9c1ee947326d8146178748b76f17cf7751e9f9fa0c086e0595cecc735ad110a8b20c73ef1d8c32305
+  checksum: 10c0/7b1585b2cee8e836c7acf8aad1add765cd46208004128e7164396b5385808fb4ed38ffaed6ab35a5bbf27c236b2a6233f3931e0ff1bacb6f4f84c470d4a2302e
   languageName: node
   linkType: hard
 
@@ -387,13 +387,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@blaze-cardano/data@npm:^0.6.8":
-  version: 0.6.8
-  resolution: "@blaze-cardano/data@npm:0.6.8"
+"@blaze-cardano/data@npm:^0.6.11":
+  version: 0.6.11
+  resolution: "@blaze-cardano/data@npm:0.6.11"
   dependencies:
-    "@blaze-cardano/core": "npm:^0.9.0"
+    "@blaze-cardano/core": "npm:^0.10.1"
     "@sinclair/typebox": "npm:^0.34.28"
-  checksum: 10c0/ff8f14390c865a99fb4a3d134521d0c8b8bdc0a303b066fd3d2aca846853c1c836ee4be5e578741bc419b2549f472d6f93760295ad947b2b81d1599e98b8985f
+  checksum: 10c0/c92c781dcc14a9c8e6e100c336861c274fe39f4b607e3ae8c23d839d822d6bcdb2b09e5a9b958e8d0c94deaa298e984ea08fe517b98c25b1e4abfb04078aa777
   languageName: node
   linkType: hard
 
@@ -459,9 +459,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cardano-sdk/core@npm:^0.46.15":
-  version: 0.46.15
-  resolution: "@cardano-sdk/core@npm:0.46.15"
+"@cardano-sdk/core@npm:^0.47.1":
+  version: 0.47.1
+  resolution: "@cardano-sdk/core@npm:0.47.1"
   dependencies:
     "@biglup/is-cid": "npm:^1.0.3"
     "@cardano-sdk/crypto": "npm:~0.4.7"
@@ -474,7 +474,7 @@ __metadata:
     ts-custom-error: "npm:^3.2.0"
     ts-log: "npm:^2.2.4"
     web-encoding: "npm:^1.1.5"
-  checksum: 10c0/5997fb72762dcdc80ba37ec71aa13957dcb6cbecf5b2813fe5f55eb1172d2f8f1d9df71e4057b5c37f9672caf5dc807ea382a391b34986728c88e628c6d9ff85
+  checksum: 10c0/b88fb99777dda7dac5e0146a93db1c59692d65af77d544b44174817a0a69a2a3d38c498d6e39e56a61dbc376ca78a3e8d3069b873ba175ba72f2f9fe643e23dd
   languageName: node
   linkType: hard
 
@@ -1035,17 +1035,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@harmoniclabs/uplc@npm:^2.0.7":
-  version: 2.0.7
-  resolution: "@harmoniclabs/uplc@npm:2.0.7"
+"@harmoniclabs/uplc@npm:^2.0.8":
+  version: 2.0.8
+  resolution: "@harmoniclabs/uplc@npm:2.0.8"
   dependencies:
     "@harmoniclabs/bigint-utils": "npm:^1.0.0"
     "@harmoniclabs/uint8array-utils": "npm:^1.0.4"
   peerDependencies:
     "@harmoniclabs/cbor": ^2.0.2
     "@harmoniclabs/crypto": ^0.3.1
-    "@harmoniclabs/plutus-data": ^2.0.1
-  checksum: 10c0/1ce7cd96db8912ab3f9b05a9fc2461ff3c542eda02a464422da910661be2136ab6bc29a78313d070d5b6a5d9c53a0888e1ea629ace124c2f47cbcb3678344e64
+    "@harmoniclabs/plutus-data": ^2.1.1
+  checksum: 10c0/f52909b554855f91725e2d9c63054a327c04e3dc30f2fa30bf8aa370702790b575fd0dc58b4faba6030425bdd18f1b08b8eebd304391bbce9ac31bc2f849c908
   languageName: node
   linkType: hard
 
@@ -3072,21 +3072,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnight-ntwrk/wallet-sdk-address-format@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "@midnight-ntwrk/wallet-sdk-address-format@npm:4.0.0"
+"@midnight-ntwrk/wallet-sdk-address-format@npm:^4.0.1":
+  version: 4.0.1
+  resolution: "@midnight-ntwrk/wallet-sdk-address-format@npm:4.0.1"
   dependencies:
-    "@midnightntwrk/ledger-v9": "npm:^1.0.0"
+    "@midnightntwrk/ledger-v9": "npm:1.0.2"
     "@scure/base": "npm:^2.4.0"
     "@subsquid/scale-codec": "npm:^4.0.1"
-  checksum: 10c0/ead5190800f0f03c866d00cf00ad56424fe29598300c4f3331bd472af93a6b7c299682aa8bbeaaf81bba9c77b774f9d321367f10e82dad07850c334239eaca2d
+  checksum: 10c0/b8e6565b5cce889f0582bc78c2b47d546ebc330038c3ef9fac1821bb05349de30e7b54ef4ebb956e0add41ab6278236bf94ad4110d8181d1abb007322e41a964
   languageName: node
   linkType: hard
 
-"@midnightntwrk/ledger-v9@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "@midnightntwrk/ledger-v9@npm:1.0.0"
-  checksum: 10c0/127d5e28349db98877db6e94fb1ca5b0481c2c58b0f2384bf9303b04bfda3145165b2ed2937ee49d5127d66e93c04dbb5d2f74100efeaeec3bbb02fdd04292a1
+"@midnightntwrk/ledger-v9@npm:1.0.2":
+  version: 1.0.2
+  resolution: "@midnightntwrk/ledger-v9@npm:1.0.2"
+  checksum: 10c0/f7abe23b92458e8edf6da1759fe65a6e6f7bd4b59b6cb017627d5a8aa112cd488a82bb50eb3f510430af62571daaa83ddf11e86c1c546be69bdf535c36cbbf68
   languageName: node
   linkType: hard
 
@@ -3175,10 +3175,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@next/env@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/env@npm:16.4.5"
-  checksum: 10c0/5c93b1fcc7aa2718a6043a043bb3a98213b543a96876f61def80a21ce42c2a150887448be894d3ef47622d2fde7639c01b411a52fae8fee30b67ce85c90b17dd
+"@next/env@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/env@npm:16.4.6"
+  checksum: 10c0/250195b2e55869e2dd3178e0445e8933f6a0919dd305eb4e64d68e55e426bc56b0612eb91a602d4d7bc15e8aedcc31dd93b9993d7d790bf3ad5f89f61fbebe97
   languageName: node
   linkType: hard
 
@@ -3191,58 +3191,58 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-arm64@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-darwin-arm64@npm:16.4.5"
+"@next/swc-darwin-arm64@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-darwin-arm64@npm:16.4.6"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-x64@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-darwin-x64@npm:16.4.5"
+"@next/swc-darwin-x64@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-darwin-x64@npm:16.4.6"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-gnu@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-linux-arm64-gnu@npm:16.4.5"
+"@next/swc-linux-arm64-gnu@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-arm64-gnu@npm:16.4.6"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-musl@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-linux-arm64-musl@npm:16.4.5"
+"@next/swc-linux-arm64-musl@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-arm64-musl@npm:16.4.6"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-gnu@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-linux-x64-gnu@npm:16.4.5"
+"@next/swc-linux-x64-gnu@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-x64-gnu@npm:16.4.6"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-musl@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-linux-x64-musl@npm:16.4.5"
+"@next/swc-linux-x64-musl@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-x64-musl@npm:16.4.6"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-win32-arm64-msvc@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-win32-arm64-msvc@npm:16.4.5"
+"@next/swc-win32-arm64-msvc@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-win32-arm64-msvc@npm:16.4.6"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-win32-x64-msvc@npm:16.4.5":
-  version: 16.4.5
-  resolution: "@next/swc-win32-x64-msvc@npm:16.4.5"
+"@next/swc-win32-x64-msvc@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-win32-x64-msvc@npm:16.4.6"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -9655,18 +9655,18 @@ __metadata:
   resolution: "midnight-cnight-to-dust-dapp@workspace:."
   dependencies:
     "@blaze-cardano/core": "npm:^0.8.0"
-    "@blaze-cardano/data": "npm:^0.6.8"
+    "@blaze-cardano/data": "npm:^0.6.11"
     "@blaze-cardano/uplc": "npm:^0.4.3"
     "@eslint/eslintrc": "npm:^3"
     "@harmoniclabs/bytestring": "npm:^1.0.0"
     "@harmoniclabs/cbor": "npm:^2.0.2"
     "@harmoniclabs/pair": "npm:^1.0.0"
     "@harmoniclabs/plutus-data": "npm:^1.2.6"
-    "@harmoniclabs/uplc": "npm:^2.0.7"
+    "@harmoniclabs/uplc": "npm:^2.0.8"
     "@heroui/react": "npm:^2.8.10"
     "@lucid-evolution/lucid": "npm:^0.4.34"
     "@midnight-ntwrk/dapp-connector-api": "npm:^4.0.0"
-    "@midnight-ntwrk/wallet-sdk-address-format": "npm:^4.0.0"
+    "@midnight-ntwrk/wallet-sdk-address-format": "npm:^4.0.1"
     "@tailwindcss/postcss": "npm:^4.3.0"
     "@testing-library/dom": "npm:^10.4.1"
     "@testing-library/jest-dom": "npm:^6.9.1"
@@ -9690,9 +9690,9 @@ __metadata:
     graphql-request: "npm:^7.2.0"
     happy-dom: "npm:^21.0.4"
     libsodium-wrappers-sumo: "npm:^0.8.4"
-    next: "npm:^16.4.5"
+    next: "npm:^16.4.6"
     next-themes: "npm:^0.4.6"
-    postcss: "npm:^8.5.26"
+    postcss: "npm:^8.5.33"
     prettier: "npm:^3.8.3"
     react: "npm:^19.2.8"
     react-chartjs-2: "npm:^5.3.0"
@@ -9853,7 +9853,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nanoid@npm:^3.1.31, nanoid@npm:^3.3.11, nanoid@npm:^3.3.16, nanoid@npm:^3.3.17":
+"nanoid@npm:^3.1.31, nanoid@npm:^3.3.11, nanoid@npm:^3.3.16":
   version: 3.3.18
   resolution: "nanoid@npm:3.3.18"
   bin:
@@ -9904,19 +9904,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"next@npm:^16.4.5":
-  version: 16.4.5
-  resolution: "next@npm:16.4.5"
+"next@npm:^16.4.6":
+  version: 16.4.6
+  resolution: "next@npm:16.4.6"
   dependencies:
-    "@next/env": "npm:16.4.5"
-    "@next/swc-darwin-arm64": "npm:16.4.5"
-    "@next/swc-darwin-x64": "npm:16.4.5"
-    "@next/swc-linux-arm64-gnu": "npm:16.4.5"
-    "@next/swc-linux-arm64-musl": "npm:16.4.5"
-    "@next/swc-linux-x64-gnu": "npm:16.4.5"
-    "@next/swc-linux-x64-musl": "npm:16.4.5"
-    "@next/swc-win32-arm64-msvc": "npm:16.4.5"
-    "@next/swc-win32-x64-msvc": "npm:16.4.5"
+    "@next/env": "npm:16.4.6"
+    "@next/swc-darwin-arm64": "npm:16.4.6"
+    "@next/swc-darwin-x64": "npm:16.4.6"
+    "@next/swc-linux-arm64-gnu": "npm:16.4.6"
+    "@next/swc-linux-arm64-musl": "npm:16.4.6"
+    "@next/swc-linux-x64-gnu": "npm:16.4.6"
+    "@next/swc-linux-x64-musl": "npm:16.4.6"
+    "@next/swc-win32-arm64-msvc": "npm:16.4.6"
+    "@next/swc-win32-x64-msvc": "npm:16.4.6"
     "@swc/helpers": "npm:0.5.23"
     baseline-browser-mapping: "npm:^2.9.19"
     caniuse-lite: "npm:^1.0.30001579"
@@ -9960,7 +9960,7 @@ __metadata:
       optional: true
   bin:
     next: dist/bin/next
-  checksum: 10c0/d88fdc4f837f62882cbb31df613a4746371645b231e2e34611e2c99b464c01aef3c9e0272af8d2e1ed60aa15c83aa2b596b379baea28d56bb4caf331b25510c2
+  checksum: 10c0/c387dabdbe5f796afd67fe1cafb9c29ce5e1952335c5df730b04c3b6e2ffaba0837e36ca2b075a6d33bccd6bfb39cf4dc3f35f7fd61dbdfd0b365265fab742c4
   languageName: node
   linkType: hard
 
@@ -10308,17 +10308,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:^8.5.26":
-  version: 8.5.26
-  resolution: "postcss@npm:8.5.26"
-  dependencies:
-    nanoid: "npm:^3.3.17"
-    picocolors: "npm:^1.1.1"
-    source-map-js: "npm:^1.2.1"
-  checksum: 10c0/2bdafc00d96bd57b6649a52e458864a4bf58ee56cfdbe4aea1472b5cccc127e6c1ad653bd0bec50d211e650eb0b9270c80e1e72aff2e2fa40d9e7363234d6e43
-  languageName: node
-  linkType: hard
-
 "postcss@npm:^8.5.32":
   version: 8.5.34
   resolution: "postcss@npm:8.5.34"
@@ -10327,6 +10316,17 @@ __metadata:
     picocolors: "npm:^1.1.1"
     source-map-js: "npm:^1.2.4"
   checksum: 10c0/8345019777ceeda8c4a9b8c3155840b591ebb63e1b659762f9ea88f897b3d29dd1d0915fca9359704a515b6d49c3a0761ec77a13d469090979c3b405699960d0
+  languageName: node
+  linkType: hard
+
+"postcss@npm:^8.5.33":
+  version: 8.5.33
+  resolution: "postcss@npm:8.5.33"
+  dependencies:
+    nanoid: "npm:^3.3.20"
+    picocolors: "npm:^1.1.1"
+    source-map-js: "npm:^1.2.2"
+  checksum: 10c0/8711c5ad32a798813ae52dd51024881915ecc6171030f9cc1d3766d1969da20ade4cf71a645d7e54668cb45cb9622eac938dc1ce91fe1f9a0fa5f0bc8cbaa05a
   languageName: node
   linkType: hard
 
@@ -11124,6 +11124,13 @@ __metadata:
   version: 1.2.2
   resolution: "source-map-js@npm:1.2.2"
   checksum: 10c0/d5d6dec62266834f83dd4f8a2606a196fb1a006ca5d53b0ef80ee513b7eba2f4e2ae241f4bc129ae7e9b80dea24f6e3d92b446b7e6e96be7653cab8888168a94
+  languageName: node
+  linkType: hard
+
+"source-map-js@npm:^1.2.2":
+  version: 1.2.4
+  resolution: "source-map-js@npm:1.2.4"
+  checksum: 10c0/b0fb346b142e89a19fa3299a259d8c0dc66626321634c30df260b2e8a1d4c1e219a6a28e8d10617cc54e7816d94eff5c4edd96e208172e93efc2c6fd75b111c6
   languageName: node
   linkType: hard
 
