@@ -16,7 +16,7 @@
     "@tootallnate/once": "^3.0.1",
     "lodash": "4.18.1",
     "diff": "5.2.2",
-    "minimatch": "10.2.3",
+    "minimatch": "11.0.8",
     "picomatch": "^4.0.4"
   },
   "scripts": {
