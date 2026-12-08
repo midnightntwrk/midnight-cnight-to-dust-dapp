@@ -23,9 +23,6 @@ WORKDIR /app
 # Blockfrost token at runtime as MIDNIGHT_INDEXER_KEY_<NETWORK>; never bake it into the image
 # or put it in the endpoint URL.
 ENV CARDANO_NET=Preview \
-    NEXT_PUBLIC_BLOCKFROST_URL_PREVIEW=https://cardano-preview.blockfrost.io/api/v0 \
-    NEXT_PUBLIC_BLOCKFROST_URL_PREPROD=https://cardano-preprod.blockfrost.io/api/v0 \
-    NEXT_PUBLIC_BLOCKFROST_URL_MAINNET=https://cardano-mainnet.blockfrost.io/api/v0 \
     NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_PREVIEW=https://preview.cexplorer.io \
     NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_PREPROD=https://preprod.cexplorer.io \
     NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_MAINNET=https://cexplorer.io \
