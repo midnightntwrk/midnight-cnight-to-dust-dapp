@@ -43,7 +43,7 @@ All environment variables are loaded from `.env` file. Copy `EXAMPLE.env` to `.e
 **Required:**
 
 - `CARDANO_NET` - Network: Mainnet, Preview, Preprod
-- `BLOCKFROST_KEY_*` - Blockfrost API keys for each network
+- `CARDANO_RPC_API_KEY_*` - Cardano API keys for each network (any Blockfrost-compatible provider; `BLOCKFROST_KEY_*` is still accepted)
 - `NEXT_PUBLIC_*_CNIGHT_CURRENCY_POLICY_ID` - cNIGHT policy IDs
 
 See `EXAMPLE.env` for full list of configuration options.

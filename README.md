@@ -64,10 +64,10 @@ Required environment variables in `.env.local`:
 # Network Selection
 CARDANO_NET="Preview"
 
-# Blockfrost API Keys (server-side only)
-BLOCKFROST_KEY_MAINNET=""
-BLOCKFROST_KEY_PREVIEW="your_preview_key_here"
-BLOCKFROST_KEY_PREPROD=""
+# Cardano API keys (server-side only; any Blockfrost-compatible provider; BLOCKFROST_KEY_* is still accepted)
+CARDANO_RPC_API_KEY_MAINNET=""
+CARDANO_RPC_API_KEY_PREVIEW="your_preview_key_here"
+CARDANO_RPC_API_KEY_PREPROD=""
 
 # Midnight indexer (server-side only). Mainnet defaults to Blockfrost and needs a
 # Midnight Mainnet project token; never put the token in the endpoint URL.

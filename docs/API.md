@@ -76,9 +76,11 @@ Error logs include:
 
 Requires environment variables per network:
 
-- `BLOCKFROST_KEY_MAINNET`
-- `BLOCKFROST_KEY_PREVIEW`
-- `BLOCKFROST_KEY_PREPROD`
+- `CARDANO_RPC_API_KEY_MAINNET`
+- `CARDANO_RPC_API_KEY_PREVIEW`
+- `CARDANO_RPC_API_KEY_PREPROD`
+
+The older `BLOCKFROST_KEY_*` names are still accepted.
 
 The active key is selected based on `NEXT_PUBLIC_CARDANO_NET` environment variable.
 
@@ -416,7 +418,7 @@ Required configuration:
 
 ```bash
 CARDANO_NET=Preview
-BLOCKFROST_KEY_PREVIEW=your_key
+CARDANO_RPC_API_KEY_PREVIEW=your_key
 INDEXER_ENDPOINT_PREVIEW=http://localhost:8088/api/v3/graphql
 # MIDNIGHT_INDEXER_KEY_PREVIEW=your_midnight_key   # only for a Blockfrost indexer
 ```

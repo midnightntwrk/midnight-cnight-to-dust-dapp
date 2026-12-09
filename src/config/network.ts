@@ -34,38 +34,38 @@ interface NetworkConfig {
 
 const networkConfigs: Record<CardanoNetwork, NetworkConfig> = {
   Mainnet: {
-    BLOCKFROST_URL: process.env.NEXT_PUBLIC_BLOCKFROST_URL_MAINNET || 'https://cardano-mainnet.blockfrost.io/api/v0',
+    BLOCKFROST_URL: process.env.CARDANO_RPC_URL_MAINNET || 'https://cardano-mainnet.blockfrost.io/api/v0',
     BLOCKCHAIN_EXPLORER_URL: process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_MAINNET || 'https://cexplorer.io',
     BLOCKCHAIN_EXPLORER_SUBPATH: {
       transaction: 'tx',
       address: 'addr',
       policy: 'policy',
     },
-    BLOCKFROST_KEY: process.env.BLOCKFROST_KEY_MAINNET,
+    BLOCKFROST_KEY: process.env.CARDANO_RPC_API_KEY_MAINNET || process.env.BLOCKFROST_KEY_MAINNET,
     CNIGHT_CURRENCY_POLICY_ID: process.env.NEXT_PUBLIC_MAINNET_CNIGHT_CURRENCY_POLICY_ID,
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_MAINNET_CNIGHT_CURRENCY_ENCODEDNAME,
   },
   Preview: {
-    BLOCKFROST_URL: process.env.NEXT_PUBLIC_BLOCKFROST_URL_PREVIEW || 'https://cardano-preview.blockfrost.io/api/v0',
+    BLOCKFROST_URL: process.env.CARDANO_RPC_URL_PREVIEW || 'https://cardano-preview.blockfrost.io/api/v0',
     BLOCKCHAIN_EXPLORER_URL: process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_PREVIEW || 'https://preview.cexplorer.io',
     BLOCKCHAIN_EXPLORER_SUBPATH: {
       transaction: 'tx',
       address: 'addr',
       policy: 'policy',
     },
-    BLOCKFROST_KEY: process.env.BLOCKFROST_KEY_PREVIEW,
+    BLOCKFROST_KEY: process.env.CARDANO_RPC_API_KEY_PREVIEW || process.env.BLOCKFROST_KEY_PREVIEW,
     CNIGHT_CURRENCY_POLICY_ID: process.env.NEXT_PUBLIC_PREVIEW_CNIGHT_CURRENCY_POLICY_ID,
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_PREVIEW_CNIGHT_CURRENCY_ENCODEDNAME,
   },
   Preprod: {
-    BLOCKFROST_URL: process.env.NEXT_PUBLIC_BLOCKFROST_URL_PREPROD || 'https://cardano-preprod.blockfrost.io/api/v0',
+    BLOCKFROST_URL: process.env.CARDANO_RPC_URL_PREPROD || 'https://cardano-preprod.blockfrost.io/api/v0',
     BLOCKCHAIN_EXPLORER_URL: process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_PREPROD || 'https://preprod.cexplorer.io',
     BLOCKCHAIN_EXPLORER_SUBPATH: {
       transaction: 'tx',
       address: 'addr',
       policy: 'policy',
     },
-    BLOCKFROST_KEY: process.env.BLOCKFROST_KEY_PREPROD,
+    BLOCKFROST_KEY: process.env.CARDANO_RPC_API_KEY_PREPROD || process.env.BLOCKFROST_KEY_PREPROD,
     CNIGHT_CURRENCY_POLICY_ID: process.env.NEXT_PUBLIC_PREPROD_CNIGHT_CURRENCY_POLICY_ID,
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_PREPROD_CNIGHT_CURRENCY_ENCODEDNAME,
   },
@@ -98,7 +98,7 @@ const getCurrentNetworkConfig = (): NetworkConfig => {
 
     if (typeof window === 'undefined' && !config.BLOCKFROST_KEY) {
       throw new Error(
-        `Missing required environment variable: BLOCKFROST_KEY for network: ${network} in ${toJson(config)}`
+        `Missing required environment variable: CARDANO_RPC_API_KEY for network: ${network} in ${toJson(config)}`
       );
     }
 
