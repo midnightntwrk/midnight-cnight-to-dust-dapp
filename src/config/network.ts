@@ -34,7 +34,7 @@ interface NetworkConfig {
 
 const networkConfigs: Record<CardanoNetwork, NetworkConfig> = {
   Mainnet: {
-    BLOCKFROST_URL: process.env.NEXT_PUBLIC_BLOCKFROST_URL_MAINNET || 'https://cardano-mainnet.blockfrost.io/api/v0',
+    BLOCKFROST_URL: process.env.CARDANO_RPC_URL_MAINNET ||'https://cardano-mainnet.blockfrost.io/api/v0',
     BLOCKCHAIN_EXPLORER_URL: process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_MAINNET || 'https://cexplorer.io',
     BLOCKCHAIN_EXPLORER_SUBPATH: {
       transaction: 'tx',
@@ -46,7 +46,7 @@ const networkConfigs: Record<CardanoNetwork, NetworkConfig> = {
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_MAINNET_CNIGHT_CURRENCY_ENCODEDNAME,
   },
   Preview: {
-    BLOCKFROST_URL: process.env.NEXT_PUBLIC_BLOCKFROST_URL_PREVIEW || 'https://cardano-preview.blockfrost.io/api/v0',
+    BLOCKFROST_URL: process.env.CARDANO_RPC_URL_PREVIEW ||'https://cardano-preview.blockfrost.io/api/v0',
     BLOCKCHAIN_EXPLORER_URL: process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_PREVIEW || 'https://preview.cexplorer.io',
     BLOCKCHAIN_EXPLORER_SUBPATH: {
       transaction: 'tx',
@@ -58,7 +58,7 @@ const networkConfigs: Record<CardanoNetwork, NetworkConfig> = {
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_PREVIEW_CNIGHT_CURRENCY_ENCODEDNAME,
   },
   Preprod: {
-    BLOCKFROST_URL: process.env.NEXT_PUBLIC_BLOCKFROST_URL_PREPROD || 'https://cardano-preprod.blockfrost.io/api/v0',
+    BLOCKFROST_URL: process.env.CARDANO_RPC_URL_PREPROD ||'https://cardano-preprod.blockfrost.io/api/v0',
     BLOCKCHAIN_EXPLORER_URL: process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER_URL_PREPROD || 'https://preprod.cexplorer.io',
     BLOCKCHAIN_EXPLORER_SUBPATH: {
       transaction: 'tx',
