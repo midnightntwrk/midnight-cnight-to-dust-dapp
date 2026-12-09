@@ -57,11 +57,11 @@ function validateEnum<T extends string>(
 function validateNetworkEnv(network: CardanoNetwork): string[] {
   const errors: string[] = [];
 
-  // Validate network-specific Blockfrost key (required on server-side)
+  // Validate network-specific Cardano API key (required on server-side; BLOCKFROST_KEY_* is still accepted)
   if (typeof window === 'undefined') {
-    const blockfrostKeyName = `BLOCKFROST_KEY_${network.toUpperCase()}`;
-    const blockfrostKey = process.env[blockfrostKeyName];
-    const error = validateRequiredEnv(blockfrostKeyName, blockfrostKey);
+    const cardanoRpcKeyName = `CARDANO_RPC_KEY_${network.toUpperCase()}`;
+    const cardanoRpcKey = process.env[cardanoRpcKeyName] || process.env[`BLOCKFROST_KEY_${network.toUpperCase()}`];
+    const error = validateRequiredEnv(cardanoRpcKeyName, cardanoRpcKey);
     if (error) {
       errors.push(error);
     }

@@ -41,7 +41,7 @@ const networkConfigs: Record<CardanoNetwork, NetworkConfig> = {
       address: 'addr',
       policy: 'policy',
     },
-    BLOCKFROST_KEY: process.env.BLOCKFROST_KEY_MAINNET,
+    BLOCKFROST_KEY: process.env.CARDANO_RPC_KEY_MAINNET || process.env.BLOCKFROST_KEY_MAINNET,
     CNIGHT_CURRENCY_POLICY_ID: process.env.NEXT_PUBLIC_MAINNET_CNIGHT_CURRENCY_POLICY_ID,
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_MAINNET_CNIGHT_CURRENCY_ENCODEDNAME,
   },
@@ -53,7 +53,7 @@ const networkConfigs: Record<CardanoNetwork, NetworkConfig> = {
       address: 'addr',
       policy: 'policy',
     },
-    BLOCKFROST_KEY: process.env.BLOCKFROST_KEY_PREVIEW,
+    BLOCKFROST_KEY: process.env.CARDANO_RPC_KEY_PREVIEW || process.env.BLOCKFROST_KEY_PREVIEW,
     CNIGHT_CURRENCY_POLICY_ID: process.env.NEXT_PUBLIC_PREVIEW_CNIGHT_CURRENCY_POLICY_ID,
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_PREVIEW_CNIGHT_CURRENCY_ENCODEDNAME,
   },
@@ -65,7 +65,7 @@ const networkConfigs: Record<CardanoNetwork, NetworkConfig> = {
       address: 'addr',
       policy: 'policy',
     },
-    BLOCKFROST_KEY: process.env.BLOCKFROST_KEY_PREPROD,
+    BLOCKFROST_KEY: process.env.CARDANO_RPC_KEY_PREPROD || process.env.BLOCKFROST_KEY_PREPROD,
     CNIGHT_CURRENCY_POLICY_ID: process.env.NEXT_PUBLIC_PREPROD_CNIGHT_CURRENCY_POLICY_ID,
     CNIGHT_CURRENCY_ENCODEDNAME: process.env.NEXT_PUBLIC_PREPROD_CNIGHT_CURRENCY_ENCODEDNAME,
   },
@@ -98,7 +98,7 @@ const getCurrentNetworkConfig = (): NetworkConfig => {
 
     if (typeof window === 'undefined' && !config.BLOCKFROST_KEY) {
       throw new Error(
-        `Missing required environment variable: BLOCKFROST_KEY for network: ${network} in ${toJson(config)}`
+        `Missing required environment variable: CARDANO_RPC_KEY for network: ${network} in ${toJson(config)}`
       );
     }
 
