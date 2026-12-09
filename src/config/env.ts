@@ -59,7 +59,7 @@ function validateNetworkEnv(network: CardanoNetwork): string[] {
 
   // Validate network-specific Cardano API key (required on server-side; BLOCKFROST_KEY_* is still accepted)
   if (typeof window === 'undefined') {
-    const cardanoRpcKeyName = `CARDANO_RPC_KEY_${network.toUpperCase()}`;
+    const cardanoRpcKeyName = `CARDANO_RPC_API_KEY_${network.toUpperCase()}`;
     const cardanoRpcKey = process.env[cardanoRpcKeyName] || process.env[`BLOCKFROST_KEY_${network.toUpperCase()}`];
     const error = validateRequiredEnv(cardanoRpcKeyName, cardanoRpcKey);
     if (error) {
