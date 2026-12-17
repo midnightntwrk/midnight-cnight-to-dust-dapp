@@ -4,9 +4,8 @@ import { getBlockfrostConfig, getBlockfrostEnvKeyName } from '@/lib/blockfrost-c
 import { addSecurityHeaders } from '@/lib/cors';
 
 function validateBlockfrostEnv() {
-  const keyVar = getBlockfrostEnvKeyName();
-  if (!process.env[keyVar]) {
-    const msg = `[BlockfrostProxy] Missing required environment variable: ${keyVar}`;
+  if (!getBlockfrostConfig().projectId) {
+    const msg = `[BlockfrostProxy] Missing required environment variable: ${getBlockfrostEnvKeyName()}`;
     logger.error(msg);
     throw new Error(msg);
   }
