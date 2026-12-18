@@ -3,7 +3,7 @@
 # Stage 1: Dependencies
 FROM node:26.13.1-alpine3.24 AS deps
 WORKDIR /app
-ARG YARN_CLI=.yarn/releases/yarn-4.12.0.cjs
+ARG PROJECT_YARN_CLI=.yarn/releases/yarn-4.12.0.cjs
 
 # Copy yarn configuration and release
 COPY package.json yarn.lock .yarnrc.yml ./
@@ -11,7 +11,7 @@ COPY .yarn .yarn
 
 # Install dependencies with cache mount
 RUN --mount=type=cache,target=/root/.yarn \
-    node "$YARN_CLI" install --immutable
+    node "$PROJECT_YARN_CLI" install --immutable
 
 # Stage 2: Builder
 FROM deps AS builder
@@ -44,7 +44,7 @@ COPY . .
 
 # Build the application
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN node "$YARN_CLI" build
+RUN node "$PROJECT_YARN_CLI" build
 
 # Stage 3: Runner
 FROM node:26.13.1-alpine3.24 AS runner
