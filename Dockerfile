@@ -3,6 +3,7 @@
 # Stage 1: Dependencies
 FROM node:26.13.1-alpine3.24 AS deps
 WORKDIR /app
+ARG YARN_CLI=.yarn/releases/yarn-4.12.0.cjs
 
 # Copy yarn configuration and release
 COPY package.json yarn.lock .yarnrc.yml ./
@@ -10,11 +11,10 @@ COPY .yarn .yarn
 
 # Install dependencies with cache mount
 RUN --mount=type=cache,target=/root/.yarn \
-    yarn install --immutable
+    node "$YARN_CLI" install --immutable
 
 # Stage 2: Builder
-FROM node:26.13.1-alpine3.24 AS builder
-WORKDIR /app
+FROM deps AS builder
 
 # Build with default values - these are used as fallbacks
 # Runtime configuration is served via /api/runtime-config endpoint
@@ -39,13 +39,12 @@ ENV CARDANO_NET=Preview \
     NEXT_PUBLIC_REACT_SERVER_URL= \
     NEXT_PUBLIC_SIMULATION_MODE=false
 
-# Copy dependencies and source code
-COPY --from=deps /app/node_modules ./node_modules
+# Copy source into the installed project, preserving Yarn's linker state.
 COPY . .
 
 # Build the application
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN yarn build
+RUN node "$YARN_CLI" build
 
 # Stage 3: Runner
 FROM node:26.13.1-alpine3.24 AS runner

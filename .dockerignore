@@ -5,6 +5,7 @@
 
 # Dependencies (will be installed fresh in container)
 node_modules
+.yarn/install-state.gz
 
 # Build outputs
 .next

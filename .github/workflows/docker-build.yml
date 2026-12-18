@@ -2,7 +2,16 @@ name: Docker Build and Push
 permissions: {}
 
 on:
-  # Only run after CI workflow completes successfully
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .yarn/**
+      - .yarnrc.yml
+      - package.json
+      - yarn.lock
+      - .github/workflows/docker-build.yml
+  # Only publish after CI completes successfully or on a manual dispatch.
   workflow_run:
     workflows: ['CI']
     types:
@@ -17,6 +26,18 @@ env:
   IMAGE_NAME: midnightntwrk/midnight-cnight-to-dust-dapp
 
 jobs:
+  verify:
+    name: Verify Docker image
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --platform linux/amd64 .
+
   build:
     runs-on: ubuntu-latest
     # Only run if CI workflow succeeded (not on failure or cancellation)
