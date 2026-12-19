@@ -1,7 +1,7 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # Stage 1: Dependencies
-FROM node:26.13.1-alpine3.24 AS deps
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS deps
 WORKDIR /app
 
 # Copy yarn configuration and release
@@ -13,7 +13,7 @@ RUN --mount=type=cache,target=/root/.yarn \
     yarn install --immutable
 
 # Stage 2: Builder
-FROM node:26.13.1-alpine3.24 AS builder
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
 WORKDIR /app
 
 # Build with default values - these are used as fallbacks
@@ -48,7 +48,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN yarn build
 
 # Stage 3: Runner
-FROM node:26.13.1-alpine3.24 AS runner
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS runner
 WORKDIR /app
 
 # Install security updates and remove unnecessary packages
