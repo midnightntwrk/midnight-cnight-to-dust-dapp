@@ -29,6 +29,8 @@ interface MatchAddressesCardProps {
 
   // Match action
   onMatch: () => void;
+  /** True while checking for an existing registration */
+  isChecking?: boolean;
 }
 
 export default function MatchAddressesCard({
@@ -41,6 +43,7 @@ export default function MatchAddressesCard({
   midnightAddress,
   onDisconnectMidnight,
   onMatch,
+  isChecking = false,
 }: MatchAddressesCardProps) {
   // Transaction management
   const transaction = useTransaction();
@@ -49,7 +52,8 @@ export default function MatchAddressesCard({
   // Check if user has minimum balance
   const hasEnoughBalance = hasMinimumBalance(cardanoBalanceADA);
 
-  const isMatching = transaction.isCurrentTransaction('register') && transaction.isAnyTransactionRunning();
+  const isMatching =
+    isChecking || (transaction.isCurrentTransaction('register') && transaction.isAnyTransactionRunning());
   const disabled =
     // Disable if insufficient balance
     !hasEnoughBalance ||

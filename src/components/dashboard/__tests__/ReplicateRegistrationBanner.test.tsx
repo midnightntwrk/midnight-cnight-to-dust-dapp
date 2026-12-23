@@ -1,148 +1,72 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import ReplicateRegistrationBanner from '../ReplicateRegistrationBanner';
-import { UTxO } from '@lucid-evolution/lucid';
+import '@testing-library/jest-dom/vitest';
 
-// Mock heroui
 vi.mock('@heroui/card', () => ({
-  Card: function MockCard({ children, className }: { children: React.ReactNode; className?: string }) {
-    return React.createElement('div', { 'data-testid': 'card', className }, children);
-  },
+  Card: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock('@heroui/spinner', () => ({ Spinner: () => <span data-testid="spinner" /> }));
+vi.mock('@/lib/utils', () => ({
+  getDustAddressFromBytes: (hex: string, network: string) => `mn_dust_${network}_${hex}`,
 }));
 
-vi.mock('@heroui/tooltip', () => ({
-  Tooltip: function MockTooltip({ children }: { children: React.ReactNode }) {
-    return React.createElement('div', null, children);
-  },
-}));
+import ReplicateRegistrationBanner from '../ReplicateRegistrationBanner';
 
-vi.mock('@heroui/spinner', () => ({
-  Spinner: function MockSpinner() {
-    return React.createElement('span', { 'data-testid': 'spinner' }, 'loading');
-  },
-}));
-
-vi.mock('next/image', () => ({
-  default: function MockImage(props: Record<string, unknown>) {
-    return React.createElement('img', props);
-  },
-}));
-
-const makeUtxo = (txHash: string, outputIndex: number): UTxO => ({
-  txHash,
-  outputIndex,
-  address: 'addr_test1qz...',
-  assets: { lovelace: 2000000n },
+const registration = (txHash: string, dustPKH: string) => ({
+  utxo: { txHash, outputIndex: 0, address: 'addr_test1', assets: { lovelace: 1586080n } },
+  dustPKH,
 });
+const THREE = [registration('tx1', 'dustA'), registration('tx2', 'dustB'), registration('tx3', 'dustC')];
+
+const setup = (props: Partial<React.ComponentProps<typeof ReplicateRegistrationBanner>> = {}) => {
+  const onSelect = vi.fn();
+  const onRemoveOthers = vi.fn();
+  const view = render(
+    <ReplicateRegistrationBanner
+      registrations={THREE}
+      connectedDustPKH={null}
+      networkId="preview"
+      selectedRef={null}
+      onSelect={onSelect}
+      onRemoveOthers={onRemoveOthers}
+      isRemoving={false}
+      {...props}
+    />
+  );
+  return { ...view, onSelect, onRemoveOthers };
+};
 
 describe('ReplicateRegistrationBanner', () => {
-  it('should render nothing when isVisible is false', () => {
-    const { container } = render(
-      React.createElement(ReplicateRegistrationBanner, {
-        isVisible: false,
-        replicateUtxos: [makeUtxo('abc123ff', 0)],
-        onRemoveReplicate: vi.fn(),
-        removingTxHash: null,
-      })
-    );
+  it.each([0, 1])('renders nothing with %i registration(s)', (count) => {
+    const { container } = setup({ registrations: THREE.slice(0, count) });
     expect(container.innerHTML).toBe('');
   });
 
-  it('should render nothing when replicateUtxos is empty', () => {
-    const { container } = render(
-      React.createElement(ReplicateRegistrationBanner, {
-        isVisible: true,
-        replicateUtxos: [],
-        onRemoveReplicate: vi.fn(),
-        removingTxHash: null,
-      })
-    );
-    expect(container.innerHTML).toBe('');
+  it('lists every registration with its DUST address and marks the connected wallet', () => {
+    setup({ connectedDustPKH: 'dustB' });
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getByText('mn_dust_preview_dustA')).toBeInTheDocument();
+    expect(screen.getByText('Connected wallet').closest('label')).toHaveTextContent('dustB');
   });
 
-  it('should render banner with correct count for 1 replicate', () => {
-    render(
-      React.createElement(ReplicateRegistrationBanner, {
-        isVisible: true,
-        replicateUtxos: [makeUtxo('aabbccdd11223344556677889900aabbccddeeff11223344556677889900aabb', 0)],
-        onRemoveReplicate: vi.fn(),
-        removingTxHash: null,
-      })
-    );
-    expect(screen.getByText('Replicate Registrations Detected (1)')).toBeDefined();
+  it('cannot remove anything until a registration is chosen', () => {
+    const { onSelect } = setup();
+    expect(screen.getByRole('button')).toBeDisabled();
+    fireEvent.click(screen.getAllByRole('radio')[1]);
+    expect(onSelect).toHaveBeenCalledWith('tx2:0');
   });
 
-  it('should render banner with correct count for multiple replicates', () => {
-    const utxos = [
-      makeUtxo('aabbccdd11223344556677889900aabbccddeeff11223344556677889900aabb', 0),
-      makeUtxo('11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff', 1),
-      makeUtxo('ffeeddccbbaa00998877665544332211ffeeddccbbaa00998877665544332211', 2),
-    ];
-    render(
-      React.createElement(ReplicateRegistrationBanner, {
-        isVisible: true,
-        replicateUtxos: utxos,
-        onRemoveReplicate: vi.fn(),
-        removingTxHash: null,
-      })
-    );
-    expect(screen.getByText('Replicate Registrations Detected (3)')).toBeDefined();
-    // Should have 3 Remove buttons
-    const removeButtons = screen.getAllByText('Remove');
-    expect(removeButtons).toHaveLength(3);
+  it('removes the others once one is chosen', () => {
+    const { onRemoveOthers } = setup({ selectedRef: 'tx2:0' });
+    const button = screen.getByRole('button', { name: 'Keep selected and remove 2 others' });
+    fireEvent.click(button);
+    expect(onRemoveOthers).toHaveBeenCalledTimes(1);
   });
 
-  it('should call onRemoveReplicate with the correct utxo when Remove is clicked', () => {
-    const onRemove = vi.fn();
-    const utxo = makeUtxo('aabbccdd11223344556677889900aabbccddeeff11223344556677889900aabb', 0);
-    render(
-      React.createElement(ReplicateRegistrationBanner, {
-        isVisible: true,
-        replicateUtxos: [utxo],
-        onRemoveReplicate: onRemove,
-        removingTxHash: null,
-      })
-    );
-    fireEvent.click(screen.getByText('Remove'));
-    expect(onRemove).toHaveBeenCalledWith(utxo);
-  });
-
-  it('should show spinner and disable buttons when a replicate is being removed', () => {
-    const txHash = 'aabbccdd11223344556677889900aabbccddeeff11223344556677889900aabb';
-    const utxos = [
-      makeUtxo(txHash, 0),
-      makeUtxo('11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff', 1),
-    ];
-    render(
-      React.createElement(ReplicateRegistrationBanner, {
-        isVisible: true,
-        replicateUtxos: utxos,
-        onRemoveReplicate: vi.fn(),
-        removingTxHash: txHash,
-      })
-    );
-    // The one being removed shows "Removing..."
-    expect(screen.getByText('Removing...')).toBeDefined();
-    expect(screen.getByTestId('spinner')).toBeDefined();
-    // All buttons should be disabled
-    const buttons = screen.getAllByRole('button');
-    buttons.forEach((btn) => {
-      expect(btn.hasAttribute('disabled') || btn.getAttribute('disabled') !== null).toBe(true);
-    });
-  });
-
-  it('should display truncated tx hashes', () => {
-    const txHash = 'aabbccdd11223344556677889900aabbccddeeff11223344556677889900aabb';
-    render(
-      React.createElement(ReplicateRegistrationBanner, {
-        isVisible: true,
-        replicateUtxos: [makeUtxo(txHash, 5)],
-        onRemoveReplicate: vi.fn(),
-        removingTxHash: null,
-      })
-    );
-    // Should show truncated hash: first 8 + ... + last 8 + #outputIndex
-    expect(screen.getByText('aabbccdd...9900aabb#5')).toBeDefined();
+  it.each([{ isRemoving: true }, { isDisabled: true }])('is locked with %o', (props) => {
+    setup({ selectedRef: 'tx2:0', ...props });
+    expect(screen.getByRole('button')).toBeDisabled();
+    expect(screen.getByRole('group')).toBeDisabled();
   });
 });

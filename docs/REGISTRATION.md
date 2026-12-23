@@ -90,6 +90,14 @@ Both methods produce identical 64-character hex coin public keys, ensuring consi
 
 If any validation fails, the process terminates with an appropriate error message.
 
+### Existing Registration Check
+
+Midnight generates DUST only while a stake key has exactly one registration, so `handleMatchAddresses` calls `fetchRegistrations` (`src/lib/registrations-client.ts`) before building anything:
+
+- **Any registration found**, whatever DUST address it points to: nothing is submitted and the user goes to the dashboard, where CHANGE ADDRESS switches the address.
+- **Lookup failed**: nothing is submitted and the user is asked to retry. A failed lookup is never treated as "not registered".
+- **None found**: registration continues.
+
 ## Step 2: Create Registration Executor
 
 **Location**: `src/components/Onboard.tsx:71`
@@ -225,69 +233,9 @@ if (transactionState === 'success') {
 }
 ```
 
-### Current Implementation: Blockfrost API
+**Location**: `src/hooks/useRegistrationUtxo.ts`
 
-This step currently uses Blockfrost to search for the registration UTXO.
-
-**Location**: `src/hooks/useRegistrationUtxo.ts:37-158`
-
-The search process:
-
-1. Get DUST Generator contract and address
-2. Get Cardano PKH from user's address
-3. Construct NFT asset name (policyId + empty string)
-4. Query Blockfrost for UTXOs at DUST Generator address filtered by NFT asset
-5. Filter UTXOs that have the NFT token and inline datum
-6. Deserialize datum and match against user's credentials
-
-```typescript
-const searchRegistrationUtxo = async () => {
-  // Get DUST Generator contract
-  const dustGenerator = new Contracts.CnightGeneratesDustCnightGeneratesDustElse();
-  const dustGeneratorAddress = getValidatorAddress(dustGenerator.Script);
-
-  // Get current user's Cardano PKH
-  const cardanoPKH = getAddressDetails(cardanoAddress)?.paymentCredential?.hash;
-
-  // Construct the expected NFT asset name
-  const dustNFTTokenName = '';
-  const dustNFTAssetName = getPolicyId(dustGenerator.Script) + dustNFTTokenName;
-
-  // Query UTXOs at the mapping validator address using Blockfrost proxy
-  const response = await fetch(`/api/blockfrost/addresses/${dustGeneratorAddress}/utxos/${dustNFTAssetName}`);
-  const utxos = await response.json();
-
-  // Filter UTXOs that contain the DUST Auth Token
-  const validUtxos = utxos.filter((utxo) => {
-    const hasAuthToken = utxo.amount?.some((asset) => asset.unit === dustNFTAssetName && asset.quantity === '1');
-    const hasInlineDatum = utxo.inline_datum !== null;
-    return hasAuthToken && hasInlineDatum;
-  });
-
-  // Check each valid UTXO's datum to find matching registration
-  for (const utxo of validUtxos) {
-    // Deserialize the inline datum
-    const datumData = Data.from(utxo.inline_datum);
-
-    // Check if datumData is a Constr with the expected structure
-    if (datumData instanceof Constr && datumData.index === 0 && datumData.fields.length === 2) {
-      const [datumCardanoPKHConstr, dustPKHFromDatum] = datumData.fields;
-
-      if (datumCardanoPKHConstr instanceof Constr && datumCardanoPKHConstr.index === 0 && datumCardanoPKHConstr.fields.length === 1) {
-        const datumCardanoPKH = datumCardanoPKHConstr.fields[0];
-
-        if (datumCardanoPKH === cardanoPKH && dustPKHFromDatum === dustPKH) {
-          return utxo;
-        }
-      }
-    }
-  }
-
-  return null;
-};
-```
-
-The system polls every 3 seconds with a maximum of 20 attempts (60 seconds total).
+`pollUntilFound(txHash)` first reads the new transaction's outputs, which is the fastest source, and adds any other registrations from `GET /api/dust/registrations/{address}`. It retries with exponential backoff for up to 5 minutes.
 
 ## Step 9: Automatic Redirect
 
@@ -424,31 +372,6 @@ The dust address is stored directly as the 32-byte hex string coin public key.
 
 ### UTXO Lookup and Matching
 
-When searching for a user's registration UTXO, the process deserializes the datum:
-
-**Location**: `src/hooks/useRegistrationUtxo.ts:98-113`
-
-```typescript
-const datumData = Data.from(utxo.inline_datum);
-
-// Check if datumData is a Constr with the expected structure
-if (datumData instanceof Constr && datumData.index === 0 && datumData.fields.length === 2) {
-  const [datumStakeKeyHashConstr, dustPKHFromDatum] = datumData.fields;
-
-  if (datumStakeKeyHashConstr instanceof Constr && datumStakeKeyHashConstr.index === 0 && datumStakeKeyHashConstr.fields.length === 1) {
-    const datumStakeKeyHash = datumStakeKeyHashConstr.fields[0];
-
-    // Match credentials
-    if (datumStakeKeyHash === stakeKeyHash && dustPKHFromDatum === dustPKH) {
-      return utxo;
-    }
-  }
-}
-```
-
-The UTXO is matched when both fields match the user's credentials:
-
-- `datumStakeKeyHash === stakeKeyHash` (Stake key hash matches)
-- `dustPKHFromDatum === dustPKH` (Midnight dust address matches)
+The server keeps a cache of all registrations, indexed by the stake key hash in the datum (`src/lib/registration-cache.ts`). A lookup returns **every** registration for the stake key. The connected DUST address only decides which one is shown as the primary; it never filters the others out.
 
 This UTXO serves as the on-chain proof of registration and enables the Midnight network to generate DUST tokens for the registered Cardano address.

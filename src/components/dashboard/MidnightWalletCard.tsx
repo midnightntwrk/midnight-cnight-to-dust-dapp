@@ -41,19 +41,27 @@ const MidnightWalletCard = () => {
     midnight,
     generationStatus,
     refetchGenerationStatus,
-    findRegistrationUtxo,
     isLoadingRegistrationUtxo,
     registrationUtxo,
+    registrations,
     connectMidnightWallet,
     getAvailableMidnightWallets,
     disconnectMidnightWallet,
     disconnectCardanoWallet,
     updateMidnightAddress,
+    markRegistrationsSpent,
   } = useWalletContext();
 
   // Check if indexer has synced
   const isIndexerSyncing = registrationUtxo && generationStatus?.registered === false;
   const isIndexerSynced = generationStatus?.registered === true;
+
+  // Changing address can't be combined with removing duplicates, so those have to go first
+  const hasDuplicates = registrations.length > 1;
+  const isFirstLoad = isLoadingRegistrationUtxo && !registrationUtxo;
+  const registeredDustPKH = registrations.length === 1 ? registrations[0].dustPKH : null;
+  const isRegisteredElsewhere =
+    midnight.isConnected && !!midnight.coinPublicKey && !!registeredDustPKH && registeredDustPKH !== midnight.coinPublicKey;
 
   // Check if user is connected with Midnight wallet (has wallet API access)
   const isWalletConnected = midnight.isConnected && midnight.walletName !== 'Manual' && midnight.api !== null;
@@ -147,14 +155,6 @@ const MidnightWalletCard = () => {
       return;
     }
 
-    // Get DUST PKH from midnight wallet (extracted from Dust address)
-    const dustPKHValue = midnight.coinPublicKey;
-    if (!dustPKHValue) {
-      logger.error('❌ Midnight wallet coinPublicKey not available');
-      transaction.setError('Midnight wallet coinPublicKey not available. Please reconnect your Midnight wallet.');
-      return;
-    }
-
     if (!registrationUtxo) {
       logger.error('❌ Registration UTXO not found');
       transaction.setError('Registration UTXO not found. Please ensure you have registered your address.');
@@ -163,16 +163,13 @@ const MidnightWalletCard = () => {
 
     try {
       logger.log('🚀 Starting DUST unregistration...', {
-        dustPKH: dustPKHValue,
-        dustAddress: midnight.dustAddress || midnight.address,
-        source: 'Extracted from Dust address via wallet connection',
+        registrations: registrations.length,
       });
 
-      // Create the unregistration executor and execute it
+      // Remove every registration: leaving one behind would keep DUST generation running
       const unregistrationExecutor = DustTransactionsUtils.createUnregistrationExecutor(
         cardano.lucid as LucidEvolution,
-        dustPKHValue,
-        registrationUtxo
+        registrations.map((r) => r.utxo)
       );
 
       const transactionState = await transaction.executeTransaction(
@@ -184,6 +181,7 @@ const MidnightWalletCard = () => {
 
       // Only open success modal if transaction actually succeeded
       if (transactionState === 'success') {
+        markRegistrationsSpent(registrations.map((r) => r.utxo));
         transaction.resetTransaction();
         handleDisconnect();
       } else {
@@ -352,6 +350,16 @@ const MidnightWalletCard = () => {
       </div>
 
       <div className="flex flex-col z-10 mt-4 gap-3">
+        {isRegisteredElsewhere && (
+          <p className="text-amber-300 text-sm">
+            DUST goes to the address above, not to the Midnight wallet you connected. To switch, use CHANGE ADDRESS.
+          </p>
+        )}
+        {hasDuplicates && (
+          <p className="text-gray-300 text-sm">
+            To change address, remove your duplicate registrations first. STOP GENERATION removes all of them.
+          </p>
+        )}
         {(midnight.isConnected || midnight.isRegisteredOnChain) && (
           <div className="flex gap-4">
             <Button
@@ -359,14 +367,15 @@ const MidnightWalletCard = () => {
               radius="md"
               size="sm"
               onPress={() => setIsUpdateModalOpen(true)}
-              isLoading={isLoadingRegistrationUtxo}
+              isLoading={isFirstLoad}
               isDisabled={
-                isLoadingRegistrationUtxo ||
+                isFirstLoad ||
                 !registrationUtxo ||
+                hasDuplicates ||
                 (!transaction.isCurrentTransaction('update') && transaction.isAnyTransactionRunning())
               }
             >
-              {isLoadingRegistrationUtxo
+              {isFirstLoad
                 ? 'LOADING REGISTRATION UTXO...'
                 : !registrationUtxo
                   ? 'NO REGISTRATION FOUND'
@@ -377,14 +386,14 @@ const MidnightWalletCard = () => {
               radius="md"
               size="sm"
               onPress={() => setIsStopModalOpen(true)}
-              isLoading={isLoadingRegistrationUtxo}
+              isLoading={isFirstLoad}
               isDisabled={
-                isLoadingRegistrationUtxo ||
+                isFirstLoad ||
                 !registrationUtxo ||
-                (transaction.isCurrentTransaction('unregister') && transaction.isAnyTransactionRunning())
+                transaction.isAnyTransactionRunning()
               }
             >
-              {isLoadingRegistrationUtxo
+              {isFirstLoad
                 ? 'LOADING REGISTRATION UTXO...'
                 : !registrationUtxo
                   ? 'NO REGISTRATION FOUND'
@@ -419,7 +428,7 @@ const MidnightWalletCard = () => {
       <StopGenerationModal
         isOpen={isStopModalOpen}
         onOpenChange={handleStopModalOpenChange}
-        dustAddress={midnight.address}
+        dustAddress={getDustAddress()}
         onStopGeneration={handleUnregisterAddress}
       />
 

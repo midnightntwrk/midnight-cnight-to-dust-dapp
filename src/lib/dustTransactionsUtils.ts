@@ -211,9 +211,14 @@ export class DustTransactionsUtils {
   /**
    * Build DUST unregistration transaction - Pure function
    * Based on Haskell buildDeregisterTx implementation
-   * Consumes existing registration UTXO without creating a new one
+   * Consumes the given registration UTXOs without creating new ones. The validator requires
+   * exactly one auth token to be burned per registration spent.
    */
-  static async buildUnregistrationTransaction(lucid: LucidEvolution, dustPKH: string, registrationUtxo: UTxO): Promise<TxSignBuilder> {
+  static async buildUnregistrationTransaction(lucid: LucidEvolution, registrationUtxos: UTxO[]): Promise<TxSignBuilder> {
+    if (registrationUtxos.length === 0) {
+      throw new Error('No registration UTXO provided to unregister');
+    }
+
     logger.log('[DustTransactions]', '🔧 Building DUST Address Unregistration Transaction...');
 
     // Get DUST Generator contract
@@ -233,11 +238,6 @@ export class DustTransactionsUtils {
     const utxos = await lucid.wallet().getUtxos();
     const cnightUtxos = utxos.filter((cNightUtxo) => cNightUtxo.assets[cnightUnit] !== undefined);
 
-    if (cnightUtxos.length === 0) {
-      logger.error('[DustTransactions]', '❌ No cNIGHT UTXO found in wallet');
-      throw new Error('No cNIGHT tokens found in wallet. You need cNIGHT to unregister.');
-    }
-
     logger.log('[DustTransactions]', `🪙 Found ${cnightUtxos.length} cNIGHT UTXO(s) for rotation:`, toJson(
       cnightUtxos.map((u) => ({
         txHash: u.txHash,
@@ -248,8 +248,11 @@ export class DustTransactionsUtils {
 
     const txBuilder = lucid.newTx();
 
-    // Add all cNIGHT UTXOs as explicit inputs to ensure full rotation
-    txBuilder.collectFrom(cnightUtxos);
+    // Add all cNIGHT UTXOs as explicit inputs to ensure full rotation. If one registration is
+    // left, the re-created cNIGHT starts generating to it. Removal itself doesn't need cNIGHT.
+    if (cnightUtxos.length > 0) {
+      txBuilder.collectFrom(cnightUtxos);
+    }
 
     // Construct the NFT asset name
     const dustNFTTokenName = '';
@@ -257,7 +260,7 @@ export class DustTransactionsUtils {
 
     // Redeemer
     const dustNFTBurningRedeemer = serializeToCbor(Contracts.DustAction, 'Burn');
-    txBuilder.mintAssets({ [dustNFTAssetName]: -1n }, dustNFTBurningRedeemer);
+    txBuilder.mintAssets({ [dustNFTAssetName]: -BigInt(registrationUtxos.length) }, dustNFTBurningRedeemer);
     txBuilder.attach.MintingPolicy(blazeToLucidScript(dustGenerator.Script));
 
 
@@ -267,16 +270,11 @@ export class DustTransactionsUtils {
 
     logger.log(
       '[DustTransactions]',
-      '🔥 Consuming registration UTXO:',
-      toJson({
-        txHash: registrationUtxo.txHash,
-        outputIndex: registrationUtxo.outputIndex,
-        address: registrationUtxo.address,
-        redeemerCBORHEX: unregistrationRedeemer,
-      })
+      `🔥 Consuming ${registrationUtxos.length} registration UTXO(s):`,
+      toJson(registrationUtxos.map(({ txHash, outputIndex, address }) => ({ txHash, outputIndex, address })))
     );
 
-    txBuilder.collectFrom([registrationUtxo], unregistrationRedeemer);
+    txBuilder.collectFrom(registrationUtxos, unregistrationRedeemer);
 
     // Attach the required script
     logger.log('[DustTransactions]', '📎 Attaching DUST Mapping Validator Script...');
@@ -303,11 +301,11 @@ export class DustTransactionsUtils {
   /**
    * Create a transaction executor for DUST unregistration - Pure function
    */
-  static createUnregistrationExecutor(lucid: LucidEvolution, dustPKH: string, registrationUtxo: UTxO) {
+  static createUnregistrationExecutor(lucid: LucidEvolution, registrationUtxos: UTxO[]) {
     return async (params: Record<string, unknown>, onProgress?: (step: string, progress: number) => void): Promise<string> => {
       // Step 1: Build transaction
       onProgress?.('Preparing unregistration transaction...', 20);
-      const completedTx = await DustTransactionsUtils.buildUnregistrationTransaction(lucid, dustPKH, registrationUtxo);
+      const completedTx = await DustTransactionsUtils.buildUnregistrationTransaction(lucid, registrationUtxos);
 
       // Step 2: Sign and submit transaction
       onProgress?.('Signing unregistration transaction...', 40);

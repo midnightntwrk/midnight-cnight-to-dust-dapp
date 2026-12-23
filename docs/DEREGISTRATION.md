@@ -4,6 +4,15 @@
 
 The deregistration process removes a user's Cardano-to-Midnight address mapping and stops DUST token generation. This is accomplished by consuming the existing registration UTXO from the DUST Generator contract and burning the DUST NFT, creating no replacement output.
 
+## Duplicate Registrations
+
+Midnight counts registrations by Cardano **stake key** and generates DUST only while there is **exactly one**, whatever DUST address each points to. With two or more, generation is paused.
+
+When the dashboard finds more than one, it lists them all and asks which to keep (`src/components/dashboard/ReplicateRegistrationBanner.tsx`). The others are removed in a single transaction, which also re-creates the wallet's cNIGHT so that it generates DUST to the remaining registration.
+
+- **STOP GENERATION** removes every registration.
+- **CHANGE ADDRESS** is unavailable until the duplicates are removed: the validator doesn't allow an update and a burn in one transaction.
+
 ## Prerequisites
 
 Before the deregistration process can begin:
@@ -11,7 +20,6 @@ Before the deregistration process can begin:
 - Cardano wallet must be connected
 - Existing registration UTXO must exist
 - DUST Generator contract
-- Midnight wallet must be connected (to provide coin public key for validation)
 - No other transaction currently executing
 
 ## Entry Point
@@ -77,8 +85,7 @@ The button shows loading state during execution and displays "UNREGISTERING..." 
 The `handleUnregisterAddress` function performs validation:
 
 1. **Cardano wallet connection**: Verifies `cardano.lucid` instance exists
-2. **Midnight coin public key**: Validates `midnight.coinPublicKey` is available
-3. **Registration UTXO**: Ensures existing registration UTXO is present
+2. **Registration UTXO**: Ensures existing registration UTXO is present
 
 If any validation fails, the process terminates with an appropriate error message displayed via `transaction.setError()`.
 
@@ -87,7 +94,10 @@ If any validation fails, the process terminates with an appropriate error messag
 **Location**: `src/components/dashboard/MidnightWalletCard.tsx:106-110`
 
 ```typescript
-const unregistrationExecutor = DustTransactionsUtils.createUnregistrationExecutor(cardano.lucid as LucidEvolution, dustPKHValue, registrationUtxo);
+const unregistrationExecutor = DustTransactionsUtils.createUnregistrationExecutor(
+  cardano.lucid as LucidEvolution,
+  registrations.map((r) => r.utxo)
+);
 ```
 
 This factory method returns a function that will build, sign, and submit the transaction.
@@ -121,13 +131,14 @@ The transaction builder constructs a Cardano transaction with the following stru
 
 ### Burn DUST NFT
 
-- Burns the DUST NFT token (-1 amount)
+- Burns one DUST NFT token per registration removed (the validator requires the counts to match)
 - Uses policy ID from DUST Generator contract
 - Redeemer: `DustAction.Burn` (serialized to CBOR)
 
 ### Consumed Input
 
-- Existing registration UTXO from DUST Generator
+- One or more registration UTXOs from DUST Generator
+- All cNIGHT UTXOs in the wallet, if any, so they are re-created
 - Redeemer: `Data.void()` (unit type for deregistration)
 
 ### Outputs

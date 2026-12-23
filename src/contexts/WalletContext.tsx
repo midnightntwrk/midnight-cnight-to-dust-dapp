@@ -6,6 +6,7 @@ import { CardanoNetwork } from '@/config/runtime-config';
 import { useRuntimeConfig } from '@/contexts/RuntimeConfigContext';
 import { useGenerationStatus } from '@/hooks/useGenerationStatus';
 import { useRegistrationUtxo } from '@/hooks/useRegistrationUtxo';
+import type { Registration } from '@/lib/registrations-client';
 import {
   getTotalOfUnitInUTxOList,
   getDustAddressBytes,
@@ -128,12 +129,13 @@ interface WalletContextType {
   refetchGenerationStatus: () => void;
   // Registration UTXO state
   registrationUtxo: UTxO | null;
-  replicateUtxos: UTxO[];
+  registrations: Registration[];
   isLoadingRegistrationUtxo: boolean;
   registrationUtxoError: string | null;
   // Registration UTXO methods
   findRegistrationUtxo: () => Promise<void>;
   pollRegistrationUtxo: (txHash?: string) => Promise<void>;
+  markRegistrationsSpent: (utxos: UTxO[]) => void;
 }
 
 // Create context
@@ -202,11 +204,12 @@ export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const {
     registrationUtxo,
     registrationDustPKH,
-    replicateUtxos,
+    registrations,
     isLoadingRegistrationUtxo,
     registrationUtxoError,
     refetch: findRegistrationUtxo,
     pollUntilFound: pollRegistrationUtxo,
+    markRegistrationsSpent,
   } = useRegistrationUtxo(cardanoState.address, midnightState.coinPublicKey);
 
   // Cardano wallet methods
@@ -887,11 +890,12 @@ export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     registrationError,
     refetchGenerationStatus,
     registrationUtxo,
-    replicateUtxos,
+    registrations,
     isLoadingRegistrationUtxo,
     registrationUtxoError,
     findRegistrationUtxo,
     pollRegistrationUtxo,
+    markRegistrationsSpent,
   };
 
   return <WalletContext.Provider value={contextValue}>{children}</WalletContext.Provider>;
