@@ -34,6 +34,9 @@ interface BlockfrostUtxo {
   amount: Array<{ unit: string; quantity: string }>;
   inline_datum: string | null;
   address?: string;
+  // Set on transaction inputs that were listed but not spent
+  collateral?: boolean;
+  reference?: boolean;
 }
 
 interface BlockfrostTxUtxosResponse {
@@ -219,9 +222,7 @@ async function coldStart(): Promise<void> {
   }
 
   // Watermark = most recent tx hash (first result because order=desc)
-  if (registrations.length > 0) {
-    state.lastKnownTxHash = registrations[0].txHash;
-  }
+  state.lastKnownTxHash = registrations[0]?.txHash ?? null;
 
   state.initialized = true;
   state.lastRefreshAt = Date.now();
@@ -239,7 +240,13 @@ async function coldStart(): Promise<void> {
 // Removes spend UTXOs, adds new UTXOs
 // Uses: https://docs.blockfrost.io/#tag/cardano--assets/GET/assets/{asset}/transactions
 async function warmRefresh(): Promise<void> {
-  if (!state.initialized || !state.lastKnownTxHash) return;
+  if (!state.initialized) return;
+
+  // No watermark (no registrations existed at the last cold start): nothing to diff against
+  if (!state.lastKnownTxHash) {
+    await coldStart();
+    return;
+  }
 
   const { validatorAddress, assetName } = dustGeneratorDetails;
 
@@ -267,8 +274,9 @@ async function warmRefresh(): Promise<void> {
     page++;
   }
 
-  if (!foundWatermark && page > MAX_WARM_PAGES) {
-    logger.warn('[RegistrationCache]', `Watermark not found after ${MAX_WARM_PAGES} pages, falling back to cold start`);
+  // Without the watermark (too far behind, or its tx was rolled back) we can't tell new from old
+  if (!foundWatermark) {
+    logger.warn('[RegistrationCache]', 'Watermark not found, falling back to cold start');
     await coldStart();
     return;
   }
@@ -282,14 +290,12 @@ async function warmRefresh(): Promise<void> {
   for (const txHash of newTxHashes) {
     const txUtxos = await blockfrostFetch<BlockfrostTxUtxosResponse>(`/txs/${txHash}/utxos`);
 
-    // Inputs = consumed UTxOs (potential removes)
-    if (txUtxos.inputs) {
-      for (const input of txUtxos.inputs) {
-        const ref = `${input.tx_hash}:${input.output_index}`;
-        if (state.utxoRefMap.has(ref)) {
-          removes.push({ txHash: input.tx_hash, outputIndex: input.output_index });
-        }
-      }
+    // Inputs = consumed UTxOs. Keep even those not cached yet: the UTxO may have been
+    // created by another transaction in this same batch.
+    for (const input of txUtxos.inputs ?? []) {
+      if (input.reference || input.collateral) continue;
+      if (input.address && input.address !== validatorAddress) continue;
+      removes.push({ txHash: input.tx_hash, outputIndex: input.output_index });
     }
 
     // Outputs = new UTxOs at the validator address (potential adds)
@@ -299,11 +305,12 @@ async function warmRefresh(): Promise<void> {
   }
 
   // Phase 2: apply mutations synchronously (no awaits — readers cannot interleave)
-  for (const remove of removes) {
-    removeEntry(remove.txHash, remove.outputIndex);
-  }
+  // Adds go first so that a UTxO created and spent within this batch ends up removed.
   for (const add of adds) {
     addEntry(add);
+  }
+  for (const remove of removes) {
+    removeEntry(remove.txHash, remove.outputIndex);
   }
 
   // Update watermark to most recent tx

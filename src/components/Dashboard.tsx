@@ -5,10 +5,14 @@ import { SupportedMidnightWallet, SupportedWallet, useWalletContext } from '@/co
 import { Accordion, AccordionItem } from '@heroui/accordion';
 import { Tooltip } from '@heroui/tooltip';
 import Image from 'next/image';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { DustTransactionsUtils } from '@/lib/dustTransactionsUtils';
 import { logger } from '@/lib/logger';
-import { LucidEvolution, UTxO } from '@lucid-evolution/lucid';
+import { fetchRegistrations, registrationRef } from '@/lib/registrations-client';
+import { useRuntimeConfig } from '@/contexts/RuntimeConfigContext';
+import { useTransaction } from '@/contexts/TransactionContext';
+import { useToast } from '@/hooks/useToast';
+import { LucidEvolution } from '@lucid-evolution/lucid';
 import CardanoWalletCard from './dashboard/CardanoWalletCard';
 import GenerationRateCard from './dashboard/GenerationRateCard';
 import IndexerSyncBanner from './dashboard/IndexerSyncBanner';
@@ -16,6 +20,7 @@ import ReplicateRegistrationBanner from './dashboard/ReplicateRegistrationBanner
 import MidnightWalletCard from './dashboard/MidnightWalletCard';
 import RegistrationUtxoCard from './dashboard/RegistrationUtxoCard';
 import LoadingBackdrop from './ui/LoadingBackdrop';
+import ToastContainer from './ui/ToastContainer';
 import WalletsModal from './wallet-connect/WalletsModal';
 
 export default function Dashboard() {
@@ -29,47 +34,75 @@ export default function Dashboard() {
     getAvailableMidnightWallets,
     isLoadingRegistrationUtxo,
     registrationUtxo,
-    replicateUtxos,
+    registrations,
     findRegistrationUtxo,
+    markRegistrationsSpent,
     generationStatus,
+    refetchGenerationStatus,
   } = useWalletContext();
 
-  const [dismissedTxHashes, setDismissedTxHashes] = useState<Set<string>>(new Set());
-  const [removingTxHash, setRemovingTxHash] = useState<string | null>(null);
-  const isRemovingRef = React.useRef(false);
+  const { currentNetwork } = useRuntimeConfig();
+  const transaction = useTransaction();
+  const { toasts, showToast, removeToast } = useToast();
 
-  // Filter out already-dismissed replicates
-  const visibleReplicates = replicateUtxos.filter((u) => !dismissedTxHashes.has(`${u.txHash}:${u.outputIndex}`));
+  // The registration the user chose to keep. Lives here so it survives children re-mounting.
+  const [chosenRef, setChosenRef] = useState<string | null>(null);
+  const [isRemovingDuplicates, setIsRemovingDuplicates] = useState(false);
 
-  const handleRemoveReplicate = async (utxo: UTxO) => {
-    if (!cardano.lucid || !midnight.coinPublicKey) return;
-    if (isRemovingRef.current) return;
+  const connectedDustPKH = midnight.isConnected ? midnight.coinPublicKey : null;
+  const hasDuplicates = registrations.length > 1;
 
-    isRemovingRef.current = true;
-    setRemovingTxHash(utxo.txHash);
+  // Preselect only when it's unambiguous; otherwise the user has to choose which address keeps earning
+  const connectedMatches = registrations.filter((r) => r.dustPKH === connectedDustPKH);
+  const defaultRef = connectedMatches.length === 1 ? registrationRef(connectedMatches[0].utxo) : null;
+  const isChosenLive = registrations.some((r) => registrationRef(r.utxo) === chosenRef);
+  const selectedRef = isChosenLive ? chosenRef : defaultRef;
+
+  const handleRemoveDuplicates = async () => {
+    if (!cardano.lucid || !cardano.address || !selectedRef) return;
+    if (isRemovingDuplicates || transaction.isAnyTransactionRunning()) return;
+
+    const others = registrations.map((r) => r.utxo).filter((u) => registrationRef(u) !== selectedRef);
+    const lucid = cardano.lucid as LucidEvolution;
+
+    setIsRemovingDuplicates(true);
     try {
-      // Build and sign the unregistration transaction
-      const completedTx = await DustTransactionsUtils.buildUnregistrationTransaction(
-        cardano.lucid as LucidEvolution,
-        midnight.coinPublicKey,
-        utxo
-      );
-      const signedTx = await completedTx.sign.withWallet().complete();
-      const txHash = await signedTx.submit();
-      logger.log('Replicate deregistration submitted:', txHash);
+      // Removing the others is only safe while the one to keep is still live
+      const live = await fetchRegistrations(cardano.address);
+      if (!live.some((r) => registrationRef(r.utxo) === selectedRef)) {
+        await findRegistrationUtxo();
+        throw new Error('Your registrations have changed. Review the list and try again.');
+      }
 
-      // Remove from list immediately after submission (don't wait for confirmation)
-      setDismissedTxHashes((prev) => new Set(prev).add(`${utxo.txHash}:${utxo.outputIndex}`));
+      await transaction.executeTransaction(
+        'remove-duplicates',
+        DustTransactionsUtils.createUnregistrationExecutor(lucid, others),
+        {},
+        lucid
+      );
+      markRegistrationsSpent(others);
+      refetchGenerationStatus();
+      showToast({
+        message: 'Duplicates removed. DUST generation restarts once Midnight picks up the change, in about 12 hours.',
+        type: 'success',
+        duration: 10000,
+      });
     } catch (error) {
-      logger.error('❌ Failed to remove replicate registration:', error);
+      logger.error('❌ Failed to remove duplicate registrations:', error);
+      showToast({
+        message: error instanceof Error ? error.message : 'Failed to remove duplicate registrations',
+        type: 'error',
+        duration: 10000,
+      });
     } finally {
-      isRemovingRef.current = false;
-      setRemovingTxHash(null);
+      transaction.resetTransaction();
+      setIsRemovingDuplicates(false);
     }
   };
 
   // Show banner when registered on-chain (Blockfrost) but indexer hasn't synced yet
-  const showIndexerSyncBanner = !!(registrationUtxo && generationStatus?.registered === false);
+  // With duplicates, waiting won't help: the duplicates banner says what to do instead
+  const showIndexerSyncBanner = !!(registrationUtxo && !hasDuplicates && generationStatus?.registered === false);
   const isIndexerSyncing = !!(registrationUtxo && generationStatus?.registered === false);
 
   // Disable lifecycle chart when indexer is syncing OR when DUST balance is 0
@@ -98,7 +131,8 @@ export default function Dashboard() {
     );
   }
 
-  if (isLoadingRegistrationUtxo) {
+  // Only on the first load: background refreshes must not unmount open modals or selections
+  if (isLoadingRegistrationUtxo && !registrationUtxo) {
     return (
       <div className="max-w-6xl mx-auto p-6">
         <LoadingBackdrop
@@ -140,13 +174,18 @@ export default function Dashboard() {
       {/* Indexer Sync Banner - shows when on-chain registration exists but indexer hasn't synced */}
       <IndexerSyncBanner isVisible={!!showIndexerSyncBanner} />
 
-      {/* Replicate Registration Banner - shows when multiple registration UTXOs exist for the same stake key */}
+      {/* Shows when multiple registration UTXOs exist for the same stake key */}
       <ReplicateRegistrationBanner
-        isVisible={visibleReplicates.length > 0}
-        replicateUtxos={visibleReplicates}
-        onRemoveReplicate={handleRemoveReplicate}
-        removingTxHash={removingTxHash}
+        registrations={registrations}
+        connectedDustPKH={connectedDustPKH}
+        networkId={currentNetwork.toLowerCase()}
+        selectedRef={selectedRef}
+        onSelect={setChosenRef}
+        onRemoveOthers={handleRemoveDuplicates}
+        isRemoving={isRemovingDuplicates}
+        isDisabled={transaction.isAnyTransactionRunning()}
       />
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
 
       <div className="flex flex-col lg:flex-row gap-4 lg:gap-6">
         <CardanoWalletCard />

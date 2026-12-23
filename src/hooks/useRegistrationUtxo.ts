@@ -1,8 +1,8 @@
 import { dustGeneratorDetails, parseDustMappingDatum } from '@/lib/contractUtils';
 import { logger } from '@/lib/logger';
-import { CachedRegistration } from '@/lib/registration-cache';
+import { fetchRegistrations, Registration, registrationRef } from '@/lib/registrations-client';
 import { UTxO } from '@lucid-evolution/lucid';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // Blockfrost UTXO response type
 interface BlockfrostUtxo {
@@ -23,38 +23,38 @@ interface BlockfrostTxUtxosResponse {
 export interface UseRegistrationUtxoReturn {
   registrationUtxo: UTxO | null;
   registrationDustPKH: string | null;
-  replicateUtxos: UTxO[];
+  /** Every live registration for the stake key. More than one means DUST generation is paused. */
+  registrations: Registration[];
   isLoadingRegistrationUtxo: boolean;
   registrationUtxoError: string | null;
   refetch: () => Promise<void>;
   pollUntilFound: (txHash?: string) => Promise<void>;
+  /** Hide registrations whose removal is confirmed on-chain, in case the server hasn't caught up. */
+  markRegistrationsSpent: (utxos: UTxO[]) => void;
 }
 
-interface SearchResult {
-  utxo: UTxO;
-  dustPKH: string;
-}
-
-interface SearchAllResult {
-  primary: SearchResult;
-  replicates: UTxO[];
-}
-
+/**
+ * Track the stake key's registrations. `dustPKH` only decides which one is the primary; it never
+ * hides the others, because Midnight counts registrations by stake key alone.
+ */
 export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: string | null): UseRegistrationUtxoReturn {
-  const [registrationUtxo, setRegistrationUtxo] = useState<UTxO | null>(null);
-  const [registrationDustPKH, setRegistrationDustPKH] = useState<string | null>(null);
-  const [replicateUtxos, setReplicateUtxos] = useState<UTxO[]>([]);
+  const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [isLoadingRegistrationUtxo, setIsLoadingRegistrationUtxo] = useState(false);
   const [registrationUtxoError, setRegistrationUtxoError] = useState<string | null>(null);
 
-  // Track if we've already fetched for current params to avoid unnecessary re-fetches
-  const lastFetchedRef = useRef<string>('');
+  const primary = useMemo(
+    () => registrations.find((r) => r.dustPKH === dustPKH) ?? registrations[0] ?? null,
+    [registrations, dustPKH]
+  );
+
+  const loadedAddressRef = useRef<string | null>(null);
+  const spentRefsRef = useRef<Set<string>>(new Set());
   const abortControllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef<boolean>(true);
 
   // Helper: try to find registration UTXO from tx outputs (faster on mainnet - no address index delay)
   const searchByTxHash = useCallback(
-    async (txHash: string, signal?: AbortSignal): Promise<SearchResult | null> => {
+    async (txHash: string, signal?: AbortSignal): Promise<Registration | null> => {
       if (!cardanoAddress) return null;
 
       const response = await fetch(`/api/blockfrost/txs/${txHash}/utxos`, { signal });
@@ -74,7 +74,6 @@ export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: stri
         const parsed = parseDustMappingDatum(output.inline_datum);
         if (!parsed) continue;
         if (stakeKeyHash && parsed.stakeKeyHash !== stakeKeyHash) continue;
-        if (dustPKH && parsed.dustPKH !== dustPKH) continue;
 
         const assets: Record<string, bigint> = {};
         for (const a of output.amount || []) assets[a.unit] = BigInt(a.quantity);
@@ -91,95 +90,19 @@ export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: stri
       }
       return null;
     },
-    [cardanoAddress, dustPKH]
+    [cardanoAddress]
   );
 
-  // Internal method to find all registration UTXOs matching stake key - returns primary + duplicates
-  // Uses server-side cache (GET /api/dust/registrations/{address}) for O(1) lookups
-  const searchRegistrationUtxo = useCallback(
-    async (signal?: AbortSignal): Promise<SearchAllResult | null> => {
-      try {
-        logger.log('[RegistrationUtxo]', 'Searching for registration UTXO...', { cardanoAddress, dustPKH });
-
-        if (!cardanoAddress) {
-          throw new Error('Missing cardanoAddress');
-        }
-
-        const response = await fetch(`/api/dust/registrations/${encodeURIComponent(cardanoAddress)}`, { signal });
-
-        if (response.status === 503) {
-          logger.log('[RegistrationUtxo]', 'Cache not yet initialized, will retry...');
-          return null;
-        }
-
-        if (!response.ok) {
-          throw new Error(`Registration API error: ${response.status} ${response.statusText}`);
-        }
-
-        const { data: registrations } = await response.json() as { data: CachedRegistration[] };
-
-        if (!registrations || registrations.length === 0) {
-          logger.log('[RegistrationUtxo]', 'No matching registration UTXO found');
-          return null;
-        }
-
-        // Filter by dustPKH if provided (server returns all registrations for the stake key)
-        const filtered = dustPKH
-          ? registrations.filter(r => r.dustPKH === dustPKH)
-          : registrations;
-
-        if (filtered.length === 0) {
-          logger.log('[RegistrationUtxo]', 'No matching registration UTXO found after dustPKH filter');
-          return null;
-        }
-
-        // Guard against malformed cached entries (e.g. missing txHash)
-        const validRegistrations = filtered.filter((r) => typeof r.txHash === 'string' && r.txHash.length > 0);
-
-        // Map cached registrations to SearchResult shape
-        const allMatches: SearchResult[] = validRegistrations.map(
-          r => {
-            const assets: Record<string, bigint> = {};
-            for (const a of r.amount) {
-              assets[a.unit] = BigInt(a.quantity);
-            }
-            return {
-              utxo: {
-                txHash: r.txHash,
-                outputIndex: r.outputIndex,
-                address: r.validatorAddress,
-                assets,
-                datum: r.inlineDatum,
-              } satisfies UTxO,
-              dustPKH: r.dustPKH,
-            };
-          }
-        );
-
-        if (allMatches.length === 0) {
-          logger.warn('[RegistrationUtxo]', 'Found registrations in cache, but all were missing txHash');
-          return null;
-        }
-
-        const primary = allMatches[0];
-        const replicates = allMatches.slice(1).map((m) => m.utxo);
-
-        logger.log(
-          '[RegistrationUtxo]',
-          `Found ${allMatches.length} matching registration UTXO(s) (${replicates.length} replicate(s))`
-        );
-
-        return { primary, replicates };
-      } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-          logger.log('[RegistrationUtxo]', 'Request aborted');
-          return null;
-        }
-        logger.error('[RegistrationUtxo]', 'Error finding registration UTXO:', error);
-        throw error;
-      }
+  // Find all registrations for the stake key (server-side cache, O(1) lookup)
+  const searchRegistrations = useCallback(
+    async (signal?: AbortSignal): Promise<Registration[]> => {
+      if (!cardanoAddress) return [];
+      const found = await fetchRegistrations(cardanoAddress, signal);
+      const live = found.filter((r) => !spentRefsRef.current.has(registrationRef(r.utxo)));
+      logger.log('[RegistrationUtxo]', `Found ${live.length} registration UTXO(s) for the stake key`);
+      return live;
     },
-    [cardanoAddress, dustPKH]
+    [cardanoAddress]
   );
 
   // Method to find registration UTXO (single attempt, updates state)
@@ -196,32 +119,23 @@ export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: stri
     setIsLoadingRegistrationUtxo(true);
     setRegistrationUtxoError(null);
 
+    // A newer request (or poll) takes over the state when it replaces this controller
+    const isCurrent = () =>
+      isMountedRef.current && !abortController.signal.aborted && abortControllerRef.current === abortController;
+
     try {
-      const result = await searchRegistrationUtxo(abortController.signal);
-      // Only update state if component is still mounted and request wasn't aborted
-      if (isMountedRef.current && !abortController.signal.aborted) {
-        setRegistrationUtxo(result?.primary.utxo ?? null);
-        setRegistrationDustPKH(result?.primary.dustPKH ?? null);
-        setReplicateUtxos(result?.replicates ?? []);
-      }
+      const found = await searchRegistrations(abortController.signal);
+      if (isCurrent()) setRegistrations(found);
     } catch (error) {
-      // Don't set error if request was aborted or component unmounted
-      if (error instanceof Error && error.name === 'AbortError') {
-        return;
-      }
-      if (isMountedRef.current) {
+      if (isCurrent()) {
+        // Keep what we already know: a failed lookup doesn't mean the user is unregistered
         logger.error('[RegistrationUtxo]', '❌ Error finding registration UTXO:', error);
         setRegistrationUtxoError(error instanceof Error ? error.message : 'Failed to find registration UTXO');
-        setRegistrationUtxo(null);
-        setRegistrationDustPKH(null);
-        setReplicateUtxos([]);
       }
     } finally {
-      if (isMountedRef.current) {
-        setIsLoadingRegistrationUtxo(false);
-      }
+      if (isCurrent()) setIsLoadingRegistrationUtxo(false);
     }
-  }, [searchRegistrationUtxo]);
+  }, [searchRegistrations]);
 
   const refetch = async () => {
     if (cardanoAddress) {
@@ -255,12 +169,14 @@ export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: stri
       const startTime = Date.now();
       let attempt = 0;
 
-      const doSearch = async (): Promise<SearchAllResult | null> => {
-        if (txHash) {
-          const txResult = await searchByTxHash(txHash, abortController.signal);
-          if (txResult) return { primary: txResult, replicates: [] };
-        }
-        return searchRegistrationUtxo(abortController.signal);
+      const doSearch = async (): Promise<Registration[]> => {
+        const txResult = txHash ? await searchByTxHash(txHash, abortController.signal) : null;
+        if (!txResult) return searchRegistrations(abortController.signal);
+
+        // The new registration may not be in the server cache yet; still report any others
+        const known = await searchRegistrations(abortController.signal).catch(() => []);
+        const txRef = registrationRef(txResult.utxo);
+        return [txResult, ...known.filter((r) => registrationRef(r.utxo) !== txRef)];
       };
 
       while (Date.now() - startTime < MAX_DURATION_MS) {
@@ -282,15 +198,13 @@ export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: stri
           }
 
           // If found, update state and return
-          if (result) {
+          if (result.length > 0) {
             const elapsedSeconds = ((Date.now() - startTime) / 1000).toFixed(1);
             logger.log(
               '[RegistrationUtxo]',
               `✅ Registration UTXO found after ${attempt} attempts in ${elapsedSeconds}s`
             );
-            setRegistrationUtxo(result.primary.utxo);
-            setRegistrationDustPKH(result.primary.dustPKH);
-            setReplicateUtxos(result.replicates);
+            setRegistrations(result);
             setIsLoadingRegistrationUtxo(false);
             return;
           }
@@ -353,28 +267,22 @@ export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: stri
         setIsLoadingRegistrationUtxo(false);
       }
     },
-    [searchRegistrationUtxo, searchByTxHash]
+    [searchRegistrations, searchByTxHash]
   );
 
   useEffect(() => {
     isMountedRef.current = true;
 
-    const fetchKey = `${cardanoAddress}-${dustPKH || 'any'}`;
+    if (loadedAddressRef.current !== cardanoAddress) {
+      loadedAddressRef.current = cardanoAddress;
+      setRegistrations([]);
+      setRegistrationUtxoError(null);
+    }
 
     if (cardanoAddress) {
-      // Only fetch if params actually changed
-      if (lastFetchedRef.current !== fetchKey) {
-        lastFetchedRef.current = fetchKey;
-        findRegistrationUtxo();
-      }
+      findRegistrationUtxo();
     } else {
-      lastFetchedRef.current = '';
-      if (isMountedRef.current) {
-        setRegistrationUtxo(null);
-        setReplicateUtxos([]);
-        setRegistrationUtxoError(null);
-        setIsLoadingRegistrationUtxo(false);
-      }
+      setIsLoadingRegistrationUtxo(false);
     }
 
     // Cleanup: mark as unmounted and abort any pending requests
@@ -387,13 +295,19 @@ export function useRegistrationUtxo(cardanoAddress: string | null, dustPKH: stri
     };
   }, [cardanoAddress, dustPKH, findRegistrationUtxo]);
 
+  const markRegistrationsSpent = useCallback((utxos: UTxO[]) => {
+    for (const utxo of utxos) spentRefsRef.current.add(registrationRef(utxo));
+    setRegistrations((prev) => prev.filter((r) => !spentRefsRef.current.has(registrationRef(r.utxo))));
+  }, []);
+
   return {
-    registrationUtxo,
-    registrationDustPKH,
-    replicateUtxos,
+    registrationUtxo: primary?.utxo ?? null,
+    registrationDustPKH: primary?.dustPKH ?? null,
+    registrations,
     isLoadingRegistrationUtxo,
     registrationUtxoError,
     refetch,
     pollUntilFound,
+    markRegistrationsSpent,
   };
 }

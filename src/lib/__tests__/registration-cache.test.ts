@@ -316,6 +316,47 @@ describe('registration-cache', () => {
       expect(getRegistrationsForStakeKey('ee'.repeat(28))).toHaveLength(1);
     });
 
+    it('should not keep a registration that was created and spent within one refresh window', async () => {
+      await seedCache([{ tx_hash: 'tx1', output_index: 0, stakeKeyHash: 'aa'.repeat(28), dustPKH: 'bb'.repeat(28) }]);
+
+      mockFetchResponses([
+        { body: [{ tx_hash: 'tx3' }, { tx_hash: 'tx2' }, { tx_hash: 'tx1' }] },
+        // tx3 spends the registration that tx2 created; neither has been cached yet
+        { body: { hash: 'tx3', inputs: [{ tx_hash: 'tx2', output_index: 0 }], outputs: [] } },
+        {
+          body: {
+            hash: 'tx2',
+            inputs: [],
+            outputs: [makeBlockfrostUtxo('tx2', 0, 'aa'.repeat(28), 'cc'.repeat(28))],
+          },
+        },
+      ]);
+
+      await _ensureFresh();
+
+      const remaining = getRegistrationsForStakeKey('aa'.repeat(28));
+      expect(remaining.map((r) => r.txHash)).toEqual(['tx1']);
+    });
+
+    it('should cold start when history ends without the watermark (e.g. after a rollback)', async () => {
+      await seedCache([{ tx_hash: 'tx1', output_index: 0, stakeKeyHash: 'aa'.repeat(28), dustPKH: 'bb'.repeat(28) }]);
+
+      const freshUtxo = makeBlockfrostUtxo('txfresh', 0, 'ee'.repeat(28), 'ff'.repeat(28));
+      mockFetchResponses([
+        { body: [{ tx_hash: 'txfresh' }] }, // short page: end of history, tx1 is gone
+        { body: [freshUtxo] },
+        { body: [] },
+        { body: [] },
+        { body: [] },
+        { body: [] },
+      ]);
+
+      await _ensureFresh();
+
+      expect(getRegistrationsForStakeKey('aa'.repeat(28))).toHaveLength(0);
+      expect(getRegistrationsForStakeKey('ee'.repeat(28))).toHaveLength(1);
+    });
+
     it('should no-op when no new transactions', async () => {
       await seedCache([{ tx_hash: 'tx1', output_index: 0, stakeKeyHash: 'aa'.repeat(28), dustPKH: 'bb'.repeat(28) }]);
       const statsBefore = getCacheStats();

@@ -5,6 +5,7 @@ import { useTransaction } from '@/contexts/TransactionContext';
 import { useRuntimeConfig } from '@/contexts/RuntimeConfigContext';
 import { SupportedMidnightWallet, SupportedWallet, useWalletContext } from '@/contexts/WalletContext';
 import { DustTransactionsUtils } from '@/lib/dustTransactionsUtils';
+import { fetchRegistrations } from '@/lib/registrations-client';
 import type { LucidEvolution } from '@lucid-evolution/lucid';
 import { useState } from 'react';
 import ConnectCardanoCard from './onboard/ConnectCardanoCard';
@@ -28,11 +29,15 @@ export default function Onboard() {
     getAvailableMidnightWallets,
     setManualMidnightAddress,
     refetchGenerationStatus,
+    findRegistrationUtxo,
     pollRegistrationUtxo,
   } = useWalletContext();
 
   const [isCardanoModalOpen, setIsCardanoModalOpen] = useState(false);
   const [isMidnightModalOpen, setIsMidnightModalOpen] = useState(false);
+
+  // True while checking for an existing registration, to block a second click
+  const [isCheckingExisting, setIsCheckingExisting] = useState(false);
 
   // Transaction management
   const transaction = useTransaction();
@@ -55,7 +60,7 @@ export default function Onboard() {
   };
 
   const handleMatchAddresses = async () => {
-    if (!cardano.lucid) {
+    if (!cardano.lucid || !cardano.address) {
       logger.error('❌ Cardano wallet not connected');
       return;
     }
@@ -68,17 +73,45 @@ export default function Onboard() {
       return;
     }
 
+    // A second registration for the same stake key pauses DUST generation, whatever address it
+    // points to. Only register when we know there is none.
+    setIsCheckingExisting(true);
+    try {
+      const existing = await fetchRegistrations(cardano.address);
+      if (existing.length > 0) {
+        showToast({
+          message: 'This Cardano wallet is already registered. Use CHANGE ADDRESS on the dashboard to switch DUST address.',
+          type: 'info',
+          duration: 8000,
+        });
+        // Loading the registration triggers the redirect to the dashboard
+        await findRegistrationUtxo();
+        return;
+      }
+    } catch (error) {
+      logger.error('❌ Could not check for existing registrations:', error);
+      showToast({
+        message: "We couldn't check whether this wallet is already registered. Nothing was submitted. Try again in a minute.",
+        type: 'error',
+        duration: 8000,
+      });
+      return;
+    } finally {
+      setIsCheckingExisting(false);
+    }
+
     try {
       logger.log('Starting DUST registration...');
 
       // Create the registration executor and execute it
-      const registrationExecutor = DustTransactionsUtils.createRegistrationExecutor(cardano.lucid as LucidEvolution, dustPKHValue);
+      const buildSignSubmit = DustTransactionsUtils.createRegistrationExecutor(cardano.lucid as LucidEvolution, dustPKHValue);
+      let txHash: string | undefined;
+      const registrationExecutor: typeof buildSignSubmit = async (...args) => (txHash = await buildSignSubmit(...args));
 
       const transactionState = await transaction.executeTransaction('register', registrationExecutor, {}, cardano.lucid as LucidEvolution);
 
       // Only proceed if transaction actually succeeded
       if (transactionState === 'success') {
-        const txHash = transaction.txHash ?? undefined;
         transaction.resetTransaction();
         refetchGenerationStatus();
         // Redirect to dashboard immediately - user sees "Loading registration UTXO..." while we poll.
@@ -155,6 +188,7 @@ export default function Onboard() {
               transaction.resetTransaction();
             }}
             onMatch={handleMatchAddresses}
+            isChecking={isCheckingExisting}
           />
         </div>
       )}
