@@ -8291,7 +8291,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"framer-motion@npm:^14.14.0":
+"framer-motion@npm:14.14.0":
   version: 14.14.0
   resolution: "framer-motion@npm:14.14.0"
   dependencies:
@@ -9711,11 +9711,11 @@ __metadata:
     eslint-config-next: "npm:^16.2.7"
     eslint-plugin-react: "npm:^7.37.5"
     eslint-plugin-react-hooks: "npm:^7.1.1"
-    framer-motion: "npm:^14.14.0"
     graphql: "npm:^17.1.0"
     graphql-request: "npm:^7.2.0"
     happy-dom: "npm:^21.0.4"
     libsodium-wrappers-sumo: "npm:^0.8.4"
+    motion: "npm:^14.14.0"
     next: "npm:^16.4.5"
     next-themes: "npm:^0.4.6"
     postcss: "npm:^8.5.26"
@@ -9842,6 +9842,27 @@ __metadata:
   version: 14.7.0
   resolution: "motion-utils@npm:14.7.0"
   checksum: 10c0/99f4fff3c164998a053ae698f171858735631d4da980d27de67817899a708b2d6ba7246a8fb007b1d883dfd90ee06cfaa1dcfb55abb00511c8e169eb0bd14769
+  languageName: node
+  linkType: hard
+
+"motion@npm:^14.14.0":
+  version: 14.14.0
+  resolution: "motion@npm:14.14.0"
+  dependencies:
+    framer-motion: "npm:14.14.0"
+    tslib: "npm:^2.4.0"
+  peerDependencies:
+    react: ^18.0.0 || ^19.0.0
+    react-dom: ^18.0.0 || ^19.0.0
+    remix: ^3.1.0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+    remix:
+      optional: true
+  checksum: 10c0/1edade40f79b69a1ad187e2023b869a49575c92f25a30cd3781d574e484aea077e0d239cb2243b4b2b72421b13f430f7491ce8d2782a30158b8378308d090322
   languageName: node
   linkType: hard
 
